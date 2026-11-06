@@ -29,3 +29,8 @@
 ###> Dependencies / builds ###
 /node_modules/
 ###< Dependencies / builds ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
