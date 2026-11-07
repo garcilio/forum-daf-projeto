@@ -8,3 +8,4 @@ services:
       environment:
           - WEBROOT=public
           - USE_XDEBUG=yes
+          - XDEBUG_MODE=develop,debug,coverage
