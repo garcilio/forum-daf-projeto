@@ -11,12 +11,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\User;
 
+use App\Domain\Shared\AggregateIdentifier;
+use App\Domain\Shared\AggregateIdentifierMethods;
+
 /**
  * UserId
  *
  * @package App\Domain\Identity\User
  */
-final readonly class UserId
+final readonly class UserId implements AggregateIdentifier
 {
-
+    use AggregateIdentifierMethods;
 }
