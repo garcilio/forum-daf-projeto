@@ -12,9 +12,10 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Identity\User;
 
 use App\Domain\Identity\Event\UserRegistered;
+use App\Domain\Identity\Exception\InvalidUserName;
+use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\HashedPassword;
-use App\Domain\Identity\User\User;
 use App\Domain\Identity\User\UserId;
 use App\Domain\Shared\Event\EventGenerator;
 
@@ -61,4 +62,33 @@ it('releases the recorded events only once', function () {
     $user->releaseEvents();
 
     expect($user->releaseEvents())->toBe([]);
+});
+
+it('rejects a blank name', function (string $name) {
+    User::register($name, Email::fromString('john.doe@example.com'), HashedPassword::fromHash('hashed-password'));
+})->throws(InvalidUserName::class, 'Invalid user name')->with([
+    'empty' => '',
+    'spaces' => '   ',
+    'new line' => "\n",
+]);
+
+it('accepts a name with the maximum length', function () {
+    $name = str_repeat('a', User::NAME_MAX_LENGTH);
+    $user = User::register($name, Email::fromString('john.doe@example.com'), HashedPassword::fromHash('hashed-password'));
+
+    expect($user->name())->toBe($name);
+});
+
+it('counts the name length in characters, not bytes', function () {
+    $name = str_repeat('é', User::NAME_MAX_LENGTH);
+    $user = User::register($name, Email::fromString('john.doe@example.com'), HashedPassword::fromHash('hashed-password'));
+
+    expect($user->name())->toBe($name);
+});
+
+it('rejects a name longer than the maximum length', function () {
+    $name = str_repeat('a', User::NAME_MAX_LENGTH + 1);
+
+    expect(fn () => User::register($name, Email::fromString('john.doe@example.com'), HashedPassword::fromHash('hashed-password')))
+        ->toThrow(InvalidUserName::class);
 });
