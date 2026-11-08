@@ -1,0 +1,22 @@
+<header class="site-header">
+    <div class="container site-header__inner">
+        <a href="{{ path('app_home') }}" class="brand">
+            {{ include('partials/_logo.html.twig') }}
+            <span class="brand__name">DAF Forum</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Main">
+            {# Questions, Tags and My activity will be added here as features ship. #}
+        </nav>
+
+        <div class="site-header__actions">
+            {% if app.user %}
+                <span class="avatar" title="{{ app.user.userIdentifier }}">
+                    {{- app.user.userIdentifier|first|upper -}}
+                </span>
+            {% else %}
+                <a href="{{ path('app_register') }}" class="btn btn--accent">Create account</a>
+            {% endif %}
+        </div>
+    </div>
+</header>

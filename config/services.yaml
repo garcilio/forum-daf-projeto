@@ -25,3 +25,10 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # Public so functional tests can replace the use case with a test double.
+        App\Application\Identity\RegisterUser\RegisterUserHandler:
+            autowire: true
+            public: true

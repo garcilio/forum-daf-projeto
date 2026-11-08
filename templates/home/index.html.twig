@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}DAF Forum — Ask the community{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <svg class="hero__rings" width="520" height="520" viewBox="0 0 520 520" aria-hidden="true">
+            <circle cx="260" cy="260" r="250"></circle>
+            <circle cx="260" cy="260" r="180"></circle>
+            <circle cx="260" cy="260" r="110"></circle>
+        </svg>
+
+        <div class="container hero__inner">
+            <span class="pill">Questions &amp; answers for developers</span>
+            <h1 class="hero__title">Stuck on a problem? <span class="text-accent">Ask the community.</span></h1>
+            <p class="hero__lead">Ask questions, share answers, vote on the best solutions and mark the one that solved your problem.</p>
+
+            <div class="hero__actions">
+                {% if app.user %}
+                    <span class="hero__welcome">Welcome back, {{ app.user.userIdentifier }}.</span>
+                {% else %}
+                    <a href="{{ path('app_register') }}" class="btn btn--accent btn--lg">Create your account</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="container section">
+        <h2 class="section__title section__title--center">How it works</h2>
+        <ol class="steps">
+            <li class="card step">
+                <span class="step__icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 9a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 4M12 17h.01"></path><circle cx="12" cy="12" r="9"></circle></svg>
+                </span>
+                <h3 class="step__title">Ask</h3>
+                <p>Describe your problem and add tags so the right people find it.</p>
+            </li>
+            <li class="card step">
+                <span class="step__icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path><path d="M6 21l6-6 6 6" opacity="0.5"></path></svg>
+                </span>
+                <h3 class="step__title">Answer &amp; vote</h3>
+                <p>Share what you know and vote answers up or down so the best rise to the top.</p>
+            </li>
+            <li class="card step">
+                <span class="step__icon step__icon--success" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>
+                </span>
+                <h3 class="step__title">Accept</h3>
+                <p>The author marks the answer that solved the problem, so others find it fast.</p>
+            </li>
+        </ol>
+    </section>
+
+    {% if not app.user %}
+        <section class="container section section--last">
+            <div class="cta">
+                <div>
+                    <h2 class="cta__title">Join DAF Forum</h2>
+                    <p>Create a free account to start asking and answering questions.</p>
+                </div>
+                <a href="{{ path('app_register') }}" class="btn btn--dark btn--lg">Create account</a>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}
