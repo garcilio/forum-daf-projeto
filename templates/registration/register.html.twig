@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Create account — DAF Forum{% endblock %}
+
+{% block body_class %}page-auth{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block body %}
+    <div class="auth">
+        <section class="auth__aside">
+            <a href="{{ path('app_home') }}" class="brand">
+                {{ include('partials/_logo.html.twig') }}
+                <span class="brand__name">DAF Forum</span>
+            </a>
+
+            <div class="auth__pitch">
+                <h1 class="auth__headline">Ask. Answer. Learn together.</h1>
+                <p>Post questions, tag them, vote on the best answers and mark the one that solved your problem.</p>
+            </div>
+
+            <ul class="checklist">
+                <li>Vote answers up or down</li>
+                <li>Browse questions by tag</li>
+                <li>Keep track of your questions and answers</li>
+            </ul>
+        </section>
+
+        <section class="auth__main">
+            <div class="card auth__card">
+                <header>
+                    <h2 class="auth__title">Create your account</h2>
+                    <p class="text-muted">It only takes a minute.</p>
+                </header>
+
+                {{ form_start(registrationForm, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+                    {{ form_errors(registrationForm) }}
+
+                    {{ form_row(registrationForm.name, {
+                        label: 'Name',
+                        attr: {autocomplete: 'name', placeholder: 'Your name'}
+                    }) }}
+
+                    {{ form_row(registrationForm.email, {
+                        label: 'Email',
+                        attr: {autocomplete: 'email', placeholder: 'you@example.com'}
+                    }) }}
+
+                    {{ form_row(registrationForm.plainPassword, {
+                        label: 'Password',
+                        help: 'At least 8 characters.',
+                        attr: {autocomplete: 'new-password'}
+                    }) }}
+
+                    {{ form_row(registrationForm.agreeTerms, {label: 'I agree to the terms of use'}) }}
+
+                    <button type="submit" class="btn btn--primary btn--block btn--lg">Create account</button>
+                {{ form_end(registrationForm) }}
+
+                <a href="{{ path('app_home') }}" class="auth__back">← Back to home</a>
+            </div>
+        </section>
+    </div>
+{% endblock %}
