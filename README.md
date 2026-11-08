@@ -1,0 +1,167 @@
+# DAF Forum
+
+A questions and answers forum built with Symfony 8.1 (PHP 8.4+), organised as DDD / hexagonal
+(`src/Domain`, `src/Application`, `src/Infrastructure`). The same application serves a Twig web
+site and, through an OAuth 2.0 server, an API.
+
+## Getting started
+
+```sh
+docker compose up -d
+docker compose exec php composer install
+docker compose exec php bin/console doctrine:migrations:migrate --no-interaction
+```
+
+The site is at <http://localhost:8086>. Commands below use `bin/console`; run them inside the
+`php` container (`docker compose exec php bin/console ...`).
+
+Create a user and run the tests:
+
+```sh
+bin/console app:user:create "John Doe" john.doe@example.com
+vendor/bin/pest
+```
+
+## OAuth 2.0 server
+
+The app is an OAuth 2.0 authorization server and resource server, built on
+[`league/oauth2-server-bundle`](https://github.com/thephpleague/oauth2-server-bundle).
+OpenID Connect is not supported.
+
+| What | Where |
+|---|---|
+| Authorization endpoint (consent screen) | `GET/POST /authorize` |
+| Token endpoint | `POST /token` |
+| Resource server (access token required) | everything under `/api` |
+
+- **Grants served:** `authorization_code` with PKCE (required for public clients) and
+  `refresh_token`. `client_credentials`, `password` and `implicit` are disabled.
+- **Two firewalls:** the web site uses the session and the form login; `/api` is stateless and
+  only accepts a bearer access token.
+- **Token subject:** the `sub` of a token is the user's domain `UserId`, not the email address.
+- **Scopes:** `profile`, `email`, `forum:read`, `forum:write`. They are defined once, in the
+  `app.oauth.scopes` parameter (`config/services.yaml`), and described for the consent screen in
+  `ScopeDescriptions`. A token with scope `forum:read` gets the role `ROLE_OAUTH2_FORUM:READ`.
+- **Consent:** a signed in user is asked to allow or deny each authorization request. A visitor is
+  sent to sign in first and comes back to the request afterwards.
+
+### Keys and secrets
+
+Generate the signing key pair once per environment (the files are git-ignored):
+
+```sh
+bin/console league:oauth2-server:generate-keypair
+```
+
+`.env` only holds placeholders (`OAUTH_PASSPHRASE=ChangeMe`, `OAUTH_ENCRYPTION_KEY=ChangeMe`).
+Put the real values in `.env.local`, or in the secrets vault in production, using the same
+passphrase the key pair was generated with. The tests use a separate key pair committed under
+`tests/Fixtures/oauth/`; it signs nothing real.
+
+## Managing OAuth clients
+
+A client is an application that asks users for access. Besides what the bundle stores (name,
+redirect URIs, grants, scopes, secret), each client has an optional **logo URL** and **web site
+URL**, which the consent screen shows so users can tell who is asking.
+
+Clients are managed from the command line.
+
+### Create
+
+```sh
+# A single page app: public, no secret, PKCE required
+bin/console app:oauth:client:create "Forum SPA" forum-spa \
+    --redirect-uri=http://localhost:5173/callback \
+    --scope=profile --scope=forum:read --scope=forum:write \
+    --public \
+    --logo-url=https://spa.example.com/logo.svg \
+    --homepage-url=https://spa.example.com
+
+# A server side app: confidential, a secret is generated
+bin/console app:oauth:client:create "Backend" backend --redirect-uri=https://backend.example.com/callback
+```
+
+| Option | Meaning |
+|---|---|
+| `name` (argument) | The name shown on the consent screen |
+| `identifier` (argument) | Letters, digits, `.`, `_`, `-`, up to 32 characters. Generated when omitted |
+| `--redirect-uri` | Where users are sent back to. Required, repeat for more than one |
+| `--grant-type` | `authorization_code` and/or `refresh_token` (both by default) |
+| `--scope` | Scopes the client may ask for (`profile` by default) |
+| `--public` | No secret. Use it for SPAs and other apps that cannot keep one |
+| `--allow-plain-text-pkce` | Allow the `plain` PKCE method (S256 only by default) |
+| `--logo-url`, `--homepage-url` | `http(s)` addresses shown on the consent screen |
+
+A confidential client's secret is printed **once**; only its hash is stored.
+
+### Update
+
+```sh
+bin/console app:oauth:client:update forum-spa --name="Forum App" --homepage-url=https://app.example.com
+bin/console app:oauth:client:update forum-spa --remove-logo
+bin/console app:oauth:client:update forum-spa --add-redirect-uri=https://spa.example.com/callback \
+    --remove-redirect-uri=http://localhost:5173/callback
+bin/console app:oauth:client:update forum-spa --add-scope=email --remove-scope=forum:write
+bin/console app:oauth:client:update forum-spa --deactivate   # or --activate
+```
+
+Available options: `--name`, `--logo-url` / `--remove-logo`, `--homepage-url` /
+`--remove-homepage`, `--add-redirect-uri` / `--remove-redirect-uri`, `--add-grant-type` /
+`--remove-grant-type`, `--add-scope` / `--remove-scope`, `--activate` / `--deactivate`. A client
+must keep at least one redirect URI.
+
+### Delete
+
+```sh
+bin/console app:oauth:client:delete forum-spa          # asks for confirmation
+bin/console app:oauth:client:delete forum-spa --force  # does not ask
+```
+
+Deleting a client also deletes the authorization codes and tokens it was given.
+
+### List, and clean up tokens
+
+These come from the bundle and work with the same clients:
+
+```sh
+bin/console league:oauth2-server:list-clients
+bin/console league:oauth2-server:clear-expired-tokens
+```
+
+Schedule `clear-expired-tokens` (cron or Symfony Scheduler) so expired tokens do not pile up.
+
+## Getting a token (authorization code with PKCE)
+
+1. The app creates a random `code_verifier` and sends the browser to:
+
+   ```
+   /authorize?response_type=code&client_id=forum-spa
+       &redirect_uri=http://localhost:5173/callback
+       &scope=profile%20forum:read&state=<random>
+       &code_challenge=<BASE64URL(SHA256(code_verifier))>&code_challenge_method=S256
+   ```
+
+2. The user signs in, reviews the consent screen and allows or denies. The browser returns to the
+   `redirect_uri` with `?code=...&state=...` (or `?error=access_denied`).
+
+3. The app exchanges the code for tokens:
+
+   ```sh
+   curl -X POST http://localhost:8086/token \
+       -d grant_type=authorization_code -d client_id=forum-spa \
+       -d redirect_uri=http://localhost:5173/callback \
+       -d code=<code> -d code_verifier=<code_verifier>
+   ```
+
+4. It calls the API with `Authorization: Bearer <access_token>`, and renews the token with
+   `grant_type=refresh_token` when it expires.
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `src/Infrastructure/Http/OAuth/` | Consent screen listener, `sub` = `UserId` converter, API user provider, client rules |
+| `src/Infrastructure/Http/OAuth/Client/Client.php` | The client entity (bundle client + logo and web site) |
+| `src/Infrastructure/Console/OAuth/` | The `app:oauth:client:*` commands |
+| `templates/oauth/` | Consent screen |
+| `config/packages/league_oauth2_server.yaml` | Bundle configuration |
