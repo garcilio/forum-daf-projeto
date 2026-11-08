@@ -47,7 +47,7 @@ function expectedLogContext(DomainEvent $event): array
 {
     return [
         'event' => $event::class,
-        'event_id' => $event->eventId(),
+        'event_id' => $event->eventId()->value(),
         'occurred_on' => $event->occurredOn()->format(DATE_ATOM),
         'payload' => unserialize(serialize($event)),
     ];

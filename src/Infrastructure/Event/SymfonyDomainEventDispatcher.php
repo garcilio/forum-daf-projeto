@@ -37,7 +37,7 @@ final readonly class SymfonyDomainEventDispatcher implements DomainEventDispatch
         foreach ($events as $event) {
             $this->logger->info('Dispatching domain event', [
                 'event' => $event::class,
-                'event_id' => $event->eventId(),
+                'event_id' => $event->eventId()->value(),
                 'occurred_on' => $event->occurredOn()->format(DATE_ATOM),
                 'payload' => unserialize(serialize($event))
             ]);
