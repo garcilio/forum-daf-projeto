@@ -24,9 +24,13 @@ use App\Domain\Identity\UserRepository;
 /**
  * RegisterUserHandler
  *
+ * Deliberately neither `final` nor `readonly`: Mockery cannot replace the methods of such
+ * classes, and the console command that calls this handler is unit tested with it mocked.
+ * The dependencies are still immutable (`private readonly`).
+ *
  * @package App\Application\Identity\RegisterUser
  */
-final readonly class RegisterUserHandler
+class RegisterUserHandler
 {
     /**
      * @param UserRepository $userRepository Stores and finds users.
@@ -35,10 +39,10 @@ final readonly class RegisterUserHandler
      * @param DomainEventDispatcher $dispatcher Dispatches the events recorded by the user.
      */
     public function __construct(
-        private UserRepository $userRepository,
-        private Transaction $transaction,
-        private PasswordHasher $passwordHasher,
-        private DomainEventDispatcher $dispatcher
+        private readonly UserRepository $userRepository,
+        private readonly Transaction $transaction,
+        private readonly PasswordHasher $passwordHasher,
+        private readonly DomainEventDispatcher $dispatcher
     ) {
     }
 

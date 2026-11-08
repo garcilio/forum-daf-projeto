@@ -55,9 +55,12 @@ it('is invokable', function (string $handler) {
         ->toBeTrue("$handler::__invoke() should be public");
 })->with(applicationHandlers());
 
-it('is final and readonly', function (string $handler) {
-    $class = new ReflectionClass($handler);
+it('keeps its dependencies immutable', function (string $handler) {
+    $properties = (new ReflectionClass($handler))->getProperties();
 
-    expect($class->isFinal())->toBeTrue()
-        ->and($class->isReadOnly())->toBeTrue();
+    expect($properties)->not->toBeEmpty();
+
+    foreach ($properties as $property) {
+        expect($property->isReadOnly())->toBeTrue("$handler::\${$property->getName()} should be readonly");
+    }
 })->with(applicationHandlers());
