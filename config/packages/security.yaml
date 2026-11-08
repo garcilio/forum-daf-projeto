@@ -10,12 +10,23 @@ security:
     providers:
         app_user_provider:
             id: App\Infrastructure\Security\SecurityUserProvider
+        # Access tokens carry the domain's UserId as subject, not the email
+        api_user_provider:
+            id: App\Infrastructure\Http\OAuth\ApiUserProvider
 
     firewalls:
         dev:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        api_token:
+            pattern: ^/token$
+            security: false
+        api:
+            pattern: ^/api
+            stateless: true
+            oauth2: true
+            provider: api_user_provider
         main:
             lazy: true
             provider: app_user_provider
@@ -42,6 +53,9 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
+        # The consent screen needs a signed in user; the form login sends everyone else to sign in first
+        - { path: ^/authorize, roles: IS_AUTHENTICATED_REMEMBERED }
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 

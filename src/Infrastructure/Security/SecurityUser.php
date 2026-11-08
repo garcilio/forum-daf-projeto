@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Security;
 
+use App\Domain\Identity\User;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -40,6 +41,23 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
         private string $password,
         private array $roles = ['ROLE_USER'],
     ) {
+    }
+
+    /**
+     * Creates the security user that represents a domain user.
+     *
+     * @param User $user The domain user.
+     *
+     * @return self The security user.
+     */
+    public static function fromUser(User $user): self
+    {
+        return new self(
+            $user->userId()->value(),
+            $user->name(),
+            $user->email()->value(),
+            $user->password()->value(),
+        );
     }
 
     /**

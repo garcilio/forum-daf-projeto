@@ -13,6 +13,7 @@ namespace App\Tests\Unit\Infrastructure\Persistence\Doctrine;
 
 use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
+use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
 use App\Infrastructure\Persistence\Doctrine\DoctrineUserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -75,4 +76,22 @@ it('returns null when no user has the email address', function () {
     $ormRepository->shouldReceive('findOneBy')->once()->with(['email' => $email])->andReturn(null);
 
     expect($this->repository->findByEmail($email))->toBeNull();
+});
+
+it('finds a user by identifier', function () {
+    $userId = UserId::generate();
+    $ormRepository = Mockery::mock(EntityRepository::class);
+    $this->entityManager->shouldReceive('getRepository')->once()->with(User::class)->andReturn($ormRepository);
+    $ormRepository->shouldReceive('findOneBy')->once()->with(['userId' => $userId])->andReturn($this->user);
+
+    expect($this->repository->findById($userId))->toBe($this->user);
+});
+
+it('returns null when no user has the identifier', function () {
+    $userId = UserId::generate();
+    $ormRepository = Mockery::mock(EntityRepository::class);
+    $this->entityManager->shouldReceive('getRepository')->once()->with(User::class)->andReturn($ormRepository);
+    $ormRepository->shouldReceive('findOneBy')->once()->with(['userId' => $userId])->andReturn(null);
+
+    expect($this->repository->findById($userId))->toBeNull();
 });
