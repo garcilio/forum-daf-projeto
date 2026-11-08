@@ -141,6 +141,15 @@ code {
 
 .btn--outline { border-color: var(--color-border-strong); background: var(--color-surface); color: var(--color-text); }
 
+.btn--ghost-dark { background: transparent; color: var(--color-on-dark); border-color: var(--color-navy-500); }
+.btn--ghost-dark:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+
+.btn--outline-light { background: transparent; color: #fff; border: 2px solid var(--color-navy-500); }
+.btn--outline-light:hover { border-color: #fff; color: #fff; }
+
+.btn--outline-dark { background: transparent; color: var(--color-navy); border: 2px solid var(--color-navy); }
+.btn--outline-dark:hover { background: rgba(29, 39, 70, .08); color: var(--color-navy); }
+
 .btn--lg { min-height: 50px; padding: 0 24px; font-size: 16px; }
 .btn--block { width: 100%; }
 
@@ -211,6 +220,21 @@ code {
     place-items: center;
     font-family: var(--font-heading);
     font-weight: 700;
+}
+
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-menu__name {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff;
+    font-weight: 500;
 }
 
 /* ---------- Flash messages ---------- */
@@ -287,7 +311,13 @@ code {
     font-size: 18px;
 }
 
-.hero__actions { margin-top: 8px; }
+.hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+}
 .hero__welcome { color: #fff; font-weight: 500; }
 
 /* ---------- Sections ---------- */
@@ -349,6 +379,7 @@ code {
 
 .cta__title { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
 .cta p { font-size: 16px; }
+.cta__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* ---------- Footer ---------- */
 .site-footer {
@@ -460,6 +491,13 @@ code {
 
 .auth__title { font-size: 26px; font-weight: 600; }
 
+.auth__switch {
+    text-align: center;
+    font-size: 14.5px;
+    color: var(--color-muted);
+}
+.auth__switch a { font-weight: 500; }
+
 .auth__back {
     align-self: center;
     font-size: 14px;
@@ -563,4 +601,5 @@ code {
     .auth__aside { padding: 40px var(--gutter); gap: 32px; }
     .auth__card { padding: 24px; }
     .cta { padding: 32px 24px; }
+    .user-menu__name { display: none; }
 }
