@@ -15,12 +15,14 @@ use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * DoctrineUserRepository
  *
  * @package App\Infrastructure\Persistence\Doctrine
  */
+#[AsAlias(UserRepository::class)]
 final readonly class DoctrineUserRepository implements UserRepository
 {
     public function __construct(private EntityManagerInterface $entityManager)

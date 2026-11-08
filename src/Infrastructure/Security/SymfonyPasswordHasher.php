@@ -14,6 +14,7 @@ namespace App\Infrastructure\Security;
 use App\Domain\Identity\User\HashedPassword;
 use App\Domain\Identity\User\PasswordHasher;
 use App\Domain\Identity\User\PlainPassword;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
@@ -22,6 +23,7 @@ use Symfony\Component\PasswordHasher\PasswordHasherInterface;
  *
  * @package App\Infrastructure\Security
  */
+#[AsAlias(PasswordHasher::class)]
 final readonly class SymfonyPasswordHasher implements PasswordHasher
 {
     public function __construct(
