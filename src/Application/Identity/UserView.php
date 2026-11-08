@@ -1,0 +1,71 @@
+<?php
+
+/**
+ * This file is part of forum-daf
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace App\Application\Identity;
+
+use App\Domain\Identity\User;
+use App\Domain\Identity\User\Email;
+use App\Domain\Identity\User\UserId;
+use JsonSerializable;
+
+/**
+ * UserView
+ *
+ * Read model of a user, safe to show to a caller (an endpoint response or a CLI output):
+ * immutable values only, and no credentials. The identifier and the email are the domain's
+ * value objects, which can be used as strings and are serialized as such.
+ *
+ * @package App\Application\Identity
+ */
+final readonly class UserView implements JsonSerializable
+{
+    /**
+     * @param UserId $id The user identifier.
+     * @param string $name The user's display name.
+     * @param Email $email The user's email address.
+     */
+    public function __construct(
+        public UserId $id,
+        public string $name,
+        public Email $email,
+    ) {
+    }
+
+    /**
+     * Builds the view of a user.
+     *
+     * @param User $user The user to show.
+     *
+     * @return UserView The view of the user.
+     */
+    public static function fromUser(User $user): self
+    {
+        return new self(
+            $user->userId(),
+            $user->name(),
+            $user->email(),
+        );
+    }
+
+    /**
+     * @inheritDoc
+     *
+     * @return array{id: string, name: string, email: string}
+     */
+    public function jsonSerialize(): array
+    {
+        return [
+            'id' => $this->id->value(),
+            'name' => $this->name,
+            'email' => $this->email->value(),
+        ];
+    }
+}
