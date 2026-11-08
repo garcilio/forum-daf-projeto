@@ -32,3 +32,7 @@ when@test:
         App\Application\Identity\RegisterUser\RegisterUserHandler:
             autowire: true
             public: true
+        # Public so functional tests can sign in against a test double of the repository.
+        App\Infrastructure\Security\SecurityUserProvider:
+            autowire: true
+            public: true

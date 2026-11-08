@@ -1,0 +1,49 @@
+<?php
+
+/**
+ * This file is part of forum-daf
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Infrastructure\Security;
+
+use App\Infrastructure\Security\SecurityUser;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+
+arch('it is immutable')
+    ->expect(SecurityUser::class)
+    ->toBeFinal()
+    ->toBeReadonly();
+
+beforeEach(function () {
+    $this->user = new SecurityUser('0192f0c0-0000-7000-8000-000000000000', 'John Doe', 'john.doe@example.com', '$2y$04$hash');
+});
+
+it('is a security user with a password', function () {
+    expect($this->user)->toBeInstanceOf(UserInterface::class)
+        ->toBeInstanceOf(PasswordAuthenticatedUserInterface::class);
+});
+
+it('is identified by its email address', function () {
+    expect($this->user->getUserIdentifier())->toBe('john.doe@example.com')
+        ->and($this->user->userId())->toBe('0192f0c0-0000-7000-8000-000000000000')
+        ->and($this->user->name())->toBe('John Doe')
+        ->and($this->user->getPassword())->toBe('$2y$04$hash');
+});
+
+it('always has the user role', function () {
+    expect($this->user->getRoles())->toBe(['ROLE_USER'])
+        ->and((new SecurityUser('id', 'A', 'a@b.pt', 'hash', ['ROLE_ADMIN']))->getRoles())->toBe(['ROLE_ADMIN', 'ROLE_USER']);
+});
+
+it('keeps the password hash out of the serialized form', function () {
+    $serialized = serialize($this->user);
+
+    expect($serialized)->not->toContain('$2y$04$hash')
+        ->and($serialized)->toContain(hash('crc32c', '$2y$04$hash'));
+});
