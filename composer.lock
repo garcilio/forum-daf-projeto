@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "724f8e1a89dedd50d7ef5301104d0f2d",
+    "content-hash": "ac44683c2b7654766d866c7c5782f069",
     "packages": [
         {
             "name": "brick/math",
@@ -3300,37 +3300,39 @@
         },
         {
             "name": "slick/json-api",
-            "version": "v1.4.2",
+            "version": "dev-master",
             "source": {
                 "type": "git",
                 "url": "https://github.com/slickframework/json-api.git",
-                "reference": "c5bcbcc5165f7a6097006e5b01230113093c7fff"
+                "reference": "2f07a8bc463edcdf8f55c7acf0873066aa7bfaaa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/slickframework/json-api/zipball/c5bcbcc5165f7a6097006e5b01230113093c7fff",
-                "reference": "c5bcbcc5165f7a6097006e5b01230113093c7fff",
+                "url": "https://api.github.com/repos/slickframework/json-api/zipball/2f07a8bc463edcdf8f55c7acf0873066aa7bfaaa",
+                "reference": "2f07a8bc463edcdf8f55c7acf0873066aa7bfaaa",
                 "shasum": ""
             },
             "require": {
-                "doctrine/collections": "^1.6|^2.1|^3.0",
+                "doctrine/collections": "^2.2 || ^3.0",
                 "ext-json": "*",
-                "php": ">=8.1",
+                "php": ">=8.3",
                 "psr/http-message": "^1.0|^2.0",
                 "psr/http-server-middleware": ">=1.0.0",
-                "slick/configuration": ">=v2.1.0",
-                "slick/error-handler": "^0.4.0@dev",
-                "slick/module-api": ">=v0.4.0"
+                "slick/configuration": ">=2.1.0",
+                "slick/di": ">=2.10.0",
+                "slick/error-handler": ">=0.4.0",
+                "slick/module-api": ">=0.4.0"
             },
             "require-dev": {
-                "phpspec/phpspec": "^7",
-                "slick/http": "^3.1@dev",
-                "squizlabs/php_codesniffer": "4.0.x-dev"
+                "phpspec/phpspec": "^8.0@dev",
+                "slick/http": "^4.1@dev",
+                "squizlabs/php_codesniffer": "4.x-dev"
             },
+            "default-branch": true,
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.4-dev",
+                    "dev-master": "1.5-dev",
                     "dev-develop": "1.x-dev"
                 }
             },
@@ -3354,9 +3356,9 @@
             "homepage": "https://github.com/slickframework/json-api",
             "support": {
                 "issues": "https://github.com/slickframework/json-api/issues",
-                "source": "https://github.com/slickframework/json-api/tree/v1.4.2"
+                "source": "https://github.com/slickframework/json-api/tree/v1.5.1"
             },
-            "time": "2024-10-07T12:19:23+00:00"
+            "time": "2026-09-25T23:15:58+00:00"
         },
         {
             "name": "slick/json-api-bundle",
@@ -11816,9 +11818,18 @@
             "time": "2026-02-17T17:25:14+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "slick/json-api",
+            "version": "9999999-dev",
+            "alias": "1.5.1",
+            "alias_normalized": "1.5.1.0"
+        }
+    ],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "slick/json-api": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
