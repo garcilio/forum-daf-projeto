@@ -39,3 +39,10 @@ when@test:
         App\Infrastructure\Security\SecurityUserProvider:
             autowire: true
             public: true
+        # Public so functional tests can serve /api against a test double of the repository.
+        App\Infrastructure\Http\OAuth\ApiUserProvider:
+            autowire: true
+            public: true
+        App\Application\Identity\GetUser\GetUserHandler:
+            autowire: true
+            public: true

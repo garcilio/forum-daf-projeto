@@ -156,6 +156,37 @@ Schedule `clear-expired-tokens` (cron or Symfony Scheduler) so expired tokens do
 4. It calls the API with `Authorization: Bearer <access_token>`, and renews the token with
    `grant_type=refresh_token` when it expires.
 
+## API
+
+Everything under `/api` is a [JSON:API](https://jsonapi.org) 1.1 resource server, built on
+[`slick/json-api-bundle`](https://github.com/slickframework/json-api-bundle) (settings in
+`config/packages/slick_json_api.yaml`; the base URL for links is `JSON_API_SERVER_URL`).
+Responses use `Content-Type: application/vnd.api+json`. A request needs
+`Authorization: Bearer <access_token>`; the web session is not accepted.
+
+| Endpoint | Scope | Answer |
+|---|---|---|
+| `GET /api/me` | `profile` (and `email` to see the email address) | The user the token was issued to, as a `users` resource |
+
+```sh
+curl -H "Authorization: Bearer <access_token>" http://localhost:8086/api/me
+```
+
+```json
+{
+    "jsonapi": {"version": "1.1"},
+    "data": {
+        "type": "users",
+        "id": "01a1b891-8091-720f-932d-224cd53a3f69",
+        "attributes": {"name": "John Doe", "email": "john.doe@example.com"}
+    }
+}
+```
+
+Errors are JSON:API error documents too: `401` (with `WWW-Authenticate: Bearer`) for a missing,
+invalid, expired or revoked token, `403` when the token lacks the scope, and `404`. The
+`email` member is absent, not `null`, when the token has no `email` scope.
+
 ## Where things live
 
 | Path | What |
@@ -163,5 +194,7 @@ Schedule `clear-expired-tokens` (cron or Symfony Scheduler) so expired tokens do
 | `src/Infrastructure/Http/OAuth/` | Consent screen listener, `sub` = `UserId` converter, API user provider, client rules |
 | `src/Infrastructure/Http/OAuth/Client/Client.php` | The client entity (bundle client + logo and web site) |
 | `src/Infrastructure/Console/OAuth/` | The `app:oauth:client:*` commands |
+| `src/Infrastructure/Http/Api/` | API controllers and the JSON:API error listener |
+| `src/Application/Identity/GetUser/` | The `GET /api/me` use case and its JSON:API resources |
 | `templates/oauth/` | Consent screen |
 | `config/packages/league_oauth2_server.yaml` | Bundle configuration |

@@ -1517,6 +1517,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     role_prefix?: scalar|Param|null, // Set a custom prefix that replaces the default 'ROLE_OAUTH2_' role prefix // Default: "ROLE_OAUTH2_"
  * }
+ * @psalm-type SlickJsonApiConfig = array{
+ *     version?: scalar|Param|null, // The version set on JSON API document. See https://jsonapi.org/format/#document-jsonapi-object // Default: "1.1"
+ *     server_url?: scalar|Param|null, // The server name used in all links exposed in the JSON API document. // Default: "http://localhost"
+ * }
  * @psalm-type ConfigType = array{
  *     imports?: ImportsConfig,
  *     parameters?: ParametersConfig,
@@ -1529,6 +1533,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     doctrine_migrations?: DoctrineMigrationsConfig,
  *     monolog?: MonologConfig,
  *     league_oauth2_server?: LeagueOauth2ServerConfig,
+ *     slick_json_api?: SlickJsonApiConfig,
  *     "when@dev"?: array{
  *         imports?: ImportsConfig,
  *         parameters?: ParametersConfig,
@@ -1542,6 +1547,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         monolog?: MonologConfig,
  *         league_oauth2_server?: LeagueOauth2ServerConfig,
+ *         slick_json_api?: SlickJsonApiConfig,
  *     },
  *     "when@prod"?: array{
  *         imports?: ImportsConfig,
@@ -1555,6 +1561,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         monolog?: MonologConfig,
  *         league_oauth2_server?: LeagueOauth2ServerConfig,
+ *         slick_json_api?: SlickJsonApiConfig,
  *     },
  *     "when@test"?: array{
  *         imports?: ImportsConfig,
@@ -1569,6 +1576,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         doctrine_migrations?: DoctrineMigrationsConfig,
  *         monolog?: MonologConfig,
  *         league_oauth2_server?: LeagueOauth2ServerConfig,
+ *         slick_json_api?: SlickJsonApiConfig,
  *     },
  *     ...<string, ExtensionType|array{ // extra keys must follow the when@%env% pattern or match an extension alias
  *         imports?: ImportsConfig,

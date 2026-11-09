@@ -75,6 +75,9 @@
             "bin/phpunit"
         ]
     },
+    "slick/json-api-bundle": {
+        "version": "v0.4.0"
+    },
     "symfony/apache-pack": {
         "version": "1.0",
         "recipe": {
