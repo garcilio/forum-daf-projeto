@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Domain\Identity;
 
 use App\Domain\Identity\User\Email;
+use App\Domain\Identity\User\UserId;
 
 /**
  * Provides persistence operations for user entities.
@@ -35,4 +36,13 @@ interface UserRepository
      * @return User|null The user, or null when no user is registered with that address.
      */
     public function findByEmail(Email $email): ?User;
+
+    /**
+     * Finds the user with the given identifier.
+     *
+     * @param UserId $userId The identifier to look for.
+     *
+     * @return User|null The user, or null when there is no user with that identifier.
+     */
+    public function findById(UserId $userId): ?User;
 }

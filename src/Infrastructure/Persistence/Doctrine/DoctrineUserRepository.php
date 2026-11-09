@@ -13,6 +13,7 @@ namespace App\Infrastructure\Persistence\Doctrine;
 
 use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
+use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -44,5 +45,13 @@ final readonly class DoctrineUserRepository implements UserRepository
     public function findByEmail(Email $email): ?User
     {
         return $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email]);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function findById(UserId $userId): ?User
+    {
+        return $this->entityManager->getRepository(User::class)->findOneBy(['userId' => $userId]);
     }
 }

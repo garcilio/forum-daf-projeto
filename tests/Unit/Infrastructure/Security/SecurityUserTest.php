@@ -11,7 +11,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Infrastructure\Security;
 
+use App\Domain\Identity\User;
+use App\Domain\Identity\User\Email;
+use App\Domain\Identity\User\HashedPassword;
+use App\Domain\Identity\User\UserId;
 use App\Infrastructure\Security\SecurityUser;
+use Mockery;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -46,4 +51,20 @@ it('keeps the password hash out of the serialized form', function () {
 
     expect($serialized)->not->toContain('$2y$04$hash')
         ->and($serialized)->toContain(hash('crc32c', '$2y$04$hash'));
+});
+
+it('is created from a domain user', function () {
+    $userId = UserId::generate();
+    $user = Mockery::mock(User::class);
+    $user->shouldReceive('userId')->andReturn($userId);
+    $user->shouldReceive('name')->andReturn('John Doe');
+    $user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
+    $user->shouldReceive('password')->andReturn(HashedPassword::fromHash('$2y$04$hash'));
+
+    $securityUser = SecurityUser::fromUser($user);
+
+    expect($securityUser->userId())->toBe($userId->value())
+        ->and($securityUser->name())->toBe('John Doe')
+        ->and($securityUser->getUserIdentifier())->toBe('john.doe@example.com')
+        ->and($securityUser->getPassword())->toBe('$2y$04$hash');
 });

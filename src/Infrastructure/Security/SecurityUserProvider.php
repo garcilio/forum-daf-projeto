@@ -53,12 +53,7 @@ final readonly class SecurityUserProvider implements UserProviderInterface
             throw new UserNotFoundException();
         }
 
-        return new SecurityUser(
-            $user->userId()->value(),
-            $user->name(),
-            $user->email()->value(),
-            $user->password()->value(),
-        );
+        return SecurityUser::fromUser($user);
     }
 
     /**
