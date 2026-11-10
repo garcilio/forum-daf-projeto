@@ -175,6 +175,7 @@ Responses use `Content-Type: application/vnd.api+json`. A request needs
 | Endpoint | Scope | Answer |
 |---|---|---|
 | `GET /api/me` | `profile` (and `email` to see the email address) | The user the token was issued to, as a `users` resource |
+| `GET /api/users` | `profile` (and `email` to see the email addresses); the user must be an admin | A page of the users, as `users` resources |
 
 ```sh
 curl -H "Authorization: Bearer <access_token>" http://localhost:8086/api/me
@@ -192,8 +193,34 @@ curl -H "Authorization: Bearer <access_token>" http://localhost:8086/api/me
 ```
 
 Errors are JSON:API error documents too: `401` (with `WWW-Authenticate: Bearer`) for a missing,
-invalid, expired or revoked token, `403` when the token lacks the scope, and `404`. The
-`email` member is absent, not `null`, when the token has no `email` scope.
+invalid, expired or revoked token, `403` when the token lacks the scope (or the user is not an
+admin, for `/api/users`), and `404`. The `email` member is absent, not `null`, when the token has
+no `email` scope.
+
+### Listing the users
+
+`GET /api/users` answers one page at a time, in alphabetical order of the names. Narrow it down
+and pick the page with these query parameters, all optional:
+
+| Parameter | Meaning |
+|---|---|
+| `filter[text]` | Text the name contains, whatever the case (up to 100 characters). It also looks in the email address when the token has the `email` scope |
+| `filter[admin]` | `true` for the admins only, `false` for the users that are not |
+| `filter[banned]` | `true` for the banned users only, `false` for the users that are not. Banning does not exist yet, so for now `true` finds nobody and `false` finds everyone |
+| `page[number]` | The page, from 1 (default 1) |
+| `page[size]` | How many users a page holds, from 1 to 100 (default 20) |
+
+The flags are `true`, `false`, `1` or `0`; anything else is a `400`. A `400` has an error for each
+parameter that is not valid, with its name in `source.parameter`, as in `page[size]`.
+
+```sh
+curl -H "Authorization: Bearer <access_token>" \
+  "http://localhost:8086/api/users?filter[text]=john&filter[admin]=false&page[size]=10"
+```
+
+The top level `meta.page` has the `number`, `size`, `total` (of the whole list) and `pages`, and
+`links` has `self`, `first`, `last`, and `prev` and `next` when there is a page before or after
+(they keep the filter). A page after the last one is empty, but still tells the `total`.
 
 ## Where things live
 
@@ -203,6 +230,10 @@ invalid, expired or revoked token, `403` when the token lacks the scope, and `40
 | `src/Infrastructure/Http/OAuth/Client/Client.php` | The client entity (bundle client + logo and web site) |
 | `src/Infrastructure/Console/OAuth/` | The `app:oauth:client:*` commands |
 | `src/Infrastructure/Http/Api/` | API controllers and the JSON:API error listener |
-| `src/Application/Identity/GetUser/` | The `GET /api/me` use case and its JSON:API resources |
+| `src/Application/Identity/` | The `users` JSON:API resources, shared by the use cases below |
+| `src/Application/Identity/GetUser/` | The `GET /api/me` use case |
+| `src/Application/Identity/ListUsers/` | The `GET /api/users` use case and the `UserReader` port it reads the users through |
+| `src/Application/Shared/` | `Page`, `ResultSet` and the other types of the lists |
+| `src/Infrastructure/JsonApi/` | The JSON:API collection of each type of resource |
 | `templates/oauth/` | Consent screen |
 | `config/packages/league_oauth2_server.yaml` | Bundle configuration |

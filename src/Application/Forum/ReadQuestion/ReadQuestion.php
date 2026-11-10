@@ -17,15 +17,18 @@ use App\Domain\Forum\QuestionRepository;
 /**
  * ReadQuestion
  *
+ * Answers a {@see ReadQuestionQuery}. A query is not a command: it has no handler, and the class
+ * that answers it is named after the use case.
+ *
  * @package App\Application\Forum\ReadQuestion
  */
-final class ReadQuestion
+final readonly class ReadQuestion
 {
     public function __construct(private QuestionRepository $questions)
     {
     }
 
-    public function query(ReadQuestionQuery $query): QuestionView
+    public function __invoke(ReadQuestionQuery $query): QuestionView
     {
         $question =  $this->questions->withQuestionId($query->questionId);
         return QuestionView::fromQuestion($question);
