@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Infrastructure\Http\Api;
 
+use App\Application\Exception\SortNotAllowed;
 use App\Domain\Identity\Exception\UserNotFound;
 use App\Infrastructure\Http\Api\ApiErrorListener;
 use Mockery;
@@ -203,4 +204,25 @@ it('answers a bad request that is not about validation without details', functio
 
     expect($response->getStatusCode())->toBe(400)
         ->and(($this->document)($response)['errors'])->toBe([['status' => '400', 'title' => 'Bad Request']]);
+});
+
+it('answers an application error about a query parameter with the parameter as its source', function () {
+    $response = ($this->failure)(SortNotAllowed::by('email'), '/api/users');
+
+    expect($response->getStatusCode())->toBe(400)
+        ->and($response->headers->get('Content-Type'))->toBe('application/vnd.api+json')
+        ->and(($this->document)($response)['errors'])->toBe([[
+            'status' => '400',
+            'title' => 'Bad Request',
+            'code' => 'sort_not_allowed',
+            'detail' => 'The list cannot be sorted by "email" for this caller.',
+            'source' => ['parameter' => 'sort'],
+            'meta' => ['field' => 'email'],
+        ]]);
+});
+
+it('keeps answering the source of the other application errors as a pointer', function () {
+    $response = ($this->failure)(UserNotFound::withIdentifier('abc', '/data/id'));
+
+    expect(($this->document)($response)['errors'][0]['source'])->toBe(['pointer' => '/data/id']);
 });

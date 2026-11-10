@@ -13,10 +13,13 @@ namespace App\Infrastructure\Persistence\Doctrine;
 
 use App\Application\Identity\ListUsers\ListUsersQuery;
 use App\Application\Identity\ListUsers\UserReader;
+use App\Application\Identity\ListUsers\UserSortField;
 use App\Application\Identity\UserView;
 use App\Application\Shared\Page;
 use App\Application\Shared\Pagination;
+use App\Application\Shared\SortDirection;
 use App\Domain\Identity\User;
+use BackedEnum;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -65,16 +68,23 @@ final readonly class DoctrineUserReader implements UserReader
             return new Page([], $pagination);
         }
 
-        /** @var list<array{userId: User\UserId, name: string, email: User\Email}> $rows */
-        $rows = $this->matching($query)
+        $builder = $this->matching($query)
             ->select('u.userId AS userId', 'u.name AS name', 'u.email AS email')
-            ->orderBy('LOWER(u.name)')
-            ->addOrderBy('u.name')
-            ->addOrderBy('u.userId')
             ->setFirstResult($request->offset())
-            ->setMaxResults($request->size)
-            ->getQuery()
-            ->getArrayResult();
+            ->setMaxResults($request->size);
+        // The directions Doctrine takes are its own SortDirection, the global enum of PHP 8.6
+        // that symfony/polyfill-php86 (which doctrine/orm requires) provides before it.
+        foreach ($query->sort as $key) {
+            $builder->addOrderBy(
+                self::column($key->field),
+                $key->direction === SortDirection::Descending ? \SortDirection::Descending : \SortDirection::Ascending,
+            );
+        }
+        // Users the sort cannot tell apart keep the same order, so a user is never on two pages.
+        $builder->addOrderBy('u.userId', \SortDirection::Ascending);
+
+        /** @var list<array{userId: User\UserId, name: string, email: User\Email}> $rows */
+        $rows = $builder->getQuery()->getArrayResult();
 
         return new Page(
             array_map(
@@ -83,6 +93,18 @@ final readonly class DoctrineUserReader implements UserReader
             ),
             $pagination,
         );
+    }
+
+    /**
+     * What the users are ordered by to sort them by a field: names and email addresses without
+     * telling their case apart.
+     */
+    private static function column(BackedEnum $field): string
+    {
+        return match ($field) {
+            UserSortField::Name => 'LOWER(u.name)',
+            UserSortField::Email => 'LOWER(u.email)',
+        };
     }
 
     /**

@@ -13,8 +13,12 @@ namespace App\Tests\Integration\Infrastructure\Persistence\Doctrine;
 
 use App\Application\Identity\ListUsers\ListUsersQuery;
 use App\Application\Identity\ListUsers\UserFilter;
+use App\Application\Identity\ListUsers\UserSortField;
 use App\Application\Identity\UserView;
 use App\Application\Shared\PageRequest;
+use App\Application\Shared\Sort;
+use App\Application\Shared\SortDirection;
+use App\Application\Shared\SortKey;
 use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\HashedPassword;
@@ -56,7 +60,7 @@ beforeEach(function () {
         $this->entityManager->persist($user);
     };
     $register('carol', 'carol@work.org');
-    $register('Alice Admin', 'alice@example.com', admin: true);
+    $register('Alice Admin', 'zed.alice@example.com', admin: true);
     $register('bob the builder', 'bob@example.com');
     $register('Dave 100%', 'dave@example.com');
     $register('Eve_Snake', 'eve@example.com');
@@ -189,6 +193,118 @@ it('combines the criteria', function () {
     expect(readNames($both))->toBe(['carol', 'Dave 100%', 'Eve_Snake'])
         ->and($none->items())->toBe([]);
 });
+
+/**
+ * @param list<UserView> $views
+ *
+ * @return list<string>
+ */
+function readEmails(iterable $views): array
+{
+    return array_map(static fn (UserView $view): string => (string) $view->email, [...$views]);
+}
+
+it('sorts by the names, from A to Z, when no sort is asked for', function () {
+    $page = $this->reader->search(new ListUsersQuery());
+
+    expect(readNames($page))->toBe(['Alice Admin', 'bob the builder', 'carol', 'Dave 100%', 'Eve_Snake', 'Twin', 'Twin']);
+});
+
+it('sorts by the names from Z to A', function () {
+    $query = new ListUsersQuery(sort: Sort::by(UserSortField::Name, SortDirection::Descending));
+
+    $page = $this->reader->search($query);
+
+    expect(readNames($page))->toBe(['Twin', 'Twin', 'Eve_Snake', 'Dave 100%', 'carol', 'bob the builder', 'Alice Admin']);
+});
+
+it('sorts by the email addresses, from A to Z', function () {
+    $query = new ListUsersQuery(withEmail: true, sort: Sort::by(UserSortField::Email));
+
+    $page = $this->reader->search($query);
+
+    expect(readEmails($page))->toBe([
+        'bob@example.com',
+        'carol@work.org',
+        'dave@example.com',
+        'eve@example.com',
+        'twin.one@example.com',
+        'twin.two@example.com',
+        'zed.alice@example.com',
+    ])->and(readNames($page))->toBe(['bob the builder', 'carol', 'Dave 100%', 'Eve_Snake', 'Twin', 'Twin', 'Alice Admin']);
+});
+
+it('sorts by the email addresses from Z to A', function () {
+    $query = new ListUsersQuery(withEmail: true, sort: Sort::by(UserSortField::Email, SortDirection::Descending));
+
+    $page = $this->reader->search($query);
+
+    expect(readEmails($page)[0])->toBe('zed.alice@example.com')
+        ->and(readEmails($page)[6])->toBe('bob@example.com');
+});
+
+it('sorts by the next key the users the first one cannot tell apart', function () {
+    $query = new ListUsersQuery(
+        withEmail: true,
+        sort: new Sort(
+            new SortKey(UserSortField::Name),
+            new SortKey(UserSortField::Email, SortDirection::Descending),
+        ),
+    );
+
+    $page = $this->reader->search($query);
+
+    expect(readNames($page))->toBe(['Alice Admin', 'bob the builder', 'carol', 'Dave 100%', 'Eve_Snake', 'Twin', 'Twin'])
+        ->and(readEmails($page)[5])->toBe('twin.two@example.com')
+        ->and(readEmails($page)[6])->toBe('twin.one@example.com');
+});
+
+it('sorts the users that match the filter, a page at a time', function () {
+    $query = new ListUsersQuery(
+        new UserFilter(admin: false),
+        new PageRequest(number: 2, size: 2),
+        withEmail: true,
+        sort: Sort::by(UserSortField::Email, SortDirection::Descending),
+    );
+
+    $page = $this->reader->search($query);
+
+    // The users that are not admins, by email from Z to A: twin.two, twin.one | eve, dave | carol, bob.
+    expect(readEmails($page))->toBe(['eve@example.com', 'dave@example.com'])
+        ->and($page->total())->toBe(6);
+});
+
+it('keeps users the sort cannot tell apart in the same order, whichever way it sorts', function (SortDirection $direction) {
+    $query = new ListUsersQuery(sort: Sort::by(UserSortField::Name, $direction));
+
+    $twins = [];
+    foreach ($this->reader->search($query) as $view) {
+        if ($view->name === 'Twin') {
+            $twins[] = $view->id->value();
+        }
+    }
+
+    $sorted = $twins;
+    sort($sorted);
+    expect($twins)->toHaveCount(2)
+        ->and($twins)->toBe($sorted);
+})->with([SortDirection::Ascending, SortDirection::Descending]);
+
+it('never shows a user on two pages, whatever the sort', function (SortDirection $direction) {
+    $ids = [];
+    foreach ([1, 2, 3, 4] as $number) {
+        $page = $this->reader->search(new ListUsersQuery(
+            page: new PageRequest(number: $number, size: 2),
+            sort: Sort::by(UserSortField::Name, $direction),
+        ));
+        foreach ($page as $view) {
+            $ids[] = $view->id->value();
+        }
+    }
+
+    expect($ids)->toHaveCount(7)
+        ->and(array_unique($ids))->toHaveCount(7);
+})->with([SortDirection::Ascending, SortDirection::Descending]);
 
 it('finds nobody banned, as nobody can be banned yet', function () {
     $page = $this->reader->search(new ListUsersQuery(new UserFilter(banned: true)));

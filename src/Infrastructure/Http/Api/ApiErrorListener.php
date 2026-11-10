@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Http\Api;
 
 use App\ApiAwareException;
+use App\QueryParameterException;
 use App\StructuredApiException;
 use Slick\JSONAPI\JsonApi;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -66,6 +67,9 @@ final readonly class ApiErrorListener
             $member = ['detail' => $error->details()];
             if ($error->source() !== null) {
                 $member['source'] = ['pointer' => $error->source()];
+            }
+            if ($error instanceof QueryParameterException) {
+                $member['source'] = ['parameter' => $error->parameter()];
             }
             if ($error instanceof StructuredApiException) {
                 $member = ['code' => $error->code(), ...$member, 'meta' => $error->meta()];

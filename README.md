@@ -207,20 +207,24 @@ and pick the page with these query parameters, all optional:
 | `filter[text]` | Text the name contains, whatever the case (up to 100 characters). It also looks in the email address when the token has the `email` scope |
 | `filter[admin]` | `true` for the admins only, `false` for the users that are not |
 | `filter[banned]` | `true` for the banned users only, `false` for the users that are not. Banning does not exist yet, so for now `true` finds nobody and `false` finds everyone |
+| `sort` | What to sort by, as in `sort=-name,email`: the names of the fields, separated by commas, the first one first. A field sorts from A to Z, or from Z to A with a minus sign before it. The fields are `name` (the default, A to Z) and `email`, which needs the `email` scope. Case does not matter, and users that the sort cannot tell apart always come in the same order, so no user shows up on two pages |
 | `page[number]` | The page, from 1 (default 1) |
 | `page[size]` | How many users a page holds, from 1 to 100 (default 20) |
 
-The flags are `true`, `false`, `1` or `0`; anything else is a `400`. A `400` has an error for each
-parameter that is not valid, with its name in `source.parameter`, as in `page[size]`.
+The flags are `true`, `false`, `1` or `0`; anything else is a `400`. So is a `sort` by a field the
+list does not offer, by a field twice, or by a field with no name. A `400` has an error for each
+parameter that is not valid, with its name in `source.parameter`, as in `page[size]`. Sorting by
+`email` without the `email` scope is a `400` too, with the code `sort_not_allowed`: the order of the
+email addresses would tell what they are like.
 
 ```sh
 curl -H "Authorization: Bearer <access_token>" \
-  "http://localhost:8086/api/users?filter[text]=john&filter[admin]=false&page[size]=10"
+  "http://localhost:8086/api/users?filter[text]=john&filter[admin]=false&sort=-name&page[size]=10"
 ```
 
 The top level `meta.page` has the `number`, `size`, `total` (of the whole list) and `pages`, and
 `links` has `self`, `first`, `last`, and `prev` and `next` when there is a page before or after
-(they keep the filter). A page after the last one is empty, but still tells the `total`.
+(they keep the filter and the sort). A page after the last one is empty, but still tells the `total`.
 
 ## Where things live
 

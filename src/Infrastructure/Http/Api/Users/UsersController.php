@@ -29,8 +29,8 @@ use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
  * Lists the users, a page at a time, for the admins. The names need the `profile` scope and
  * the email addresses also need the `email` scope.
  *
- * Narrow the list down with `filter[text]`, `filter[admin]` and `filter[banned]`, and pick
- * the page with `page[number]` and `page[size]`.
+ * Narrow the list down with `filter[text]`, `filter[admin]` and `filter[banned]`, sort it with
+ * `sort` (the names, by default) and pick the page with `page[number]` and `page[size]`.
  *
  * @package App\Infrastructure\Http\Api\Users
  */
@@ -59,6 +59,7 @@ final class UsersController extends AbstractController
             $parameters->filter->toFilter(),
             $parameters->page->toRequest(),
             $this->isGranted('ROLE_OAUTH2_EMAIL'),
+            $parameters->toSort(),
         ));
 
         return new Response(
