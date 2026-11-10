@@ -11,10 +11,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Application\Identity\GetUser;
 
-use App\Application\Identity\GetUser\GetUserHandler;
+use App\Application\Identity\GetUser\GetUser;
 use App\Application\Identity\GetUser\GetUserQuery;
-use App\Application\Identity\GetUser\UserResource;
-use App\Application\Identity\GetUser\UserWithEmailResource;
+use App\Application\Identity\UserResource;
+use App\Application\Identity\UserWithEmailResource;
 use App\Domain\Identity\Exception\UserNotFound;
 use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
@@ -22,14 +22,14 @@ use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
 use Mockery;
 
-arch('the handler is immutable')
-    ->expect(GetUserHandler::class)
+arch('the use case is immutable')
+    ->expect(GetUser::class)
     ->toBeFinal()
     ->toBeReadonly();
 
 beforeEach(function () {
     $this->users = Mockery::mock(UserRepository::class);
-    $this->handler = new GetUserHandler($this->users);
+    $this->getUser = new GetUser($this->users);
 
     $this->userId = UserId::generate();
     $this->user = Mockery::mock(User::class);
@@ -45,7 +45,7 @@ it('shows the user without the email address by default', function () {
         ->with(Mockery::on(fn (UserId $id) => $id->equalsTo($this->userId)))
         ->andReturn($this->user);
 
-    $resource = ($this->handler)(new GetUserQuery($this->userId->value()));
+    $resource = ($this->getUser)(new GetUserQuery($this->userId->value()));
 
     expect($resource)->toBeInstanceOf(UserResource::class);
 });
@@ -53,7 +53,7 @@ it('shows the user without the email address by default', function () {
 it('shows the email address to a caller that may see it', function () {
     $this->users->shouldReceive('findById')->once()->andReturn($this->user);
 
-    $resource = ($this->handler)(new GetUserQuery($this->userId->value(), withEmail: true));
+    $resource = ($this->getUser)(new GetUserQuery($this->userId->value(), withEmail: true));
 
     expect($resource)->toBeInstanceOf(UserWithEmailResource::class);
 });
@@ -61,13 +61,13 @@ it('shows the email address to a caller that may see it', function () {
 it('does not show a user that is not registered', function () {
     $this->users->shouldReceive('findById')->once()->andReturnNull();
 
-    expect(fn () => ($this->handler)(new GetUserQuery($this->userId->value())))
+    expect(fn () => ($this->getUser)(new GetUserQuery($this->userId->value())))
         ->toThrow(UserNotFound::class);
 });
 
 it('does not show an identifier that is not a user id', function () {
     $this->users->shouldNotReceive('findById');
 
-    expect(fn () => ($this->handler)(new GetUserQuery('not-a-user-id')))
+    expect(fn () => ($this->getUser)(new GetUserQuery('not-a-user-id')))
         ->toThrow(UserNotFound::class);
 });

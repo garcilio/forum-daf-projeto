@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http\Api;
 
-use App\Application\Identity\GetUser\GetUserHandler;
+use App\Application\Identity\GetUser\GetUser;
 use App\Application\Identity\GetUser\GetUserQuery;
 use App\Infrastructure\Security\SecurityUser;
 use Slick\JSONAPI\Document\DocumentEncoder;
@@ -32,7 +32,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MeController extends AbstractController
 {
     public function __construct(
-        private readonly GetUserHandler $handler,
+        private readonly GetUser $getUser,
         private readonly DocumentEncoder $encoder,
     ) {
     }
@@ -41,7 +41,7 @@ final class MeController extends AbstractController
     #[IsGranted('ROLE_OAUTH2_PROFILE')]
     public function __invoke(#[CurrentUser] SecurityUser $user): Response
     {
-        $resource = ($this->handler)(new GetUserQuery(
+        $resource = ($this->getUser)(new GetUserQuery(
             $user->userId(),
             $this->isGranted('ROLE_OAUTH2_EMAIL'),
         ));

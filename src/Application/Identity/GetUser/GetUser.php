@@ -11,17 +11,22 @@ declare(strict_types=1);
 
 namespace App\Application\Identity\GetUser;
 
+use App\Application\Identity\UserResource;
+use App\Application\Identity\UserWithEmailResource;
 use App\Domain\Identity\Exception\UserNotFound;
 use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
 use App\Domain\Shared\Exception\InvalidAggregateIdentifier;
 
 /**
- * GetUserHandler
+ * GetUser
+ *
+ * Answers a {@see GetUserQuery}. A query is not a command: it has no handler, and the class
+ * that answers it is named after the use case.
  *
  * @package App\Application\Identity\GetUser
  */
-final readonly class GetUserHandler
+final readonly class GetUser
 {
     public function __construct(private UserRepository $users)
     {

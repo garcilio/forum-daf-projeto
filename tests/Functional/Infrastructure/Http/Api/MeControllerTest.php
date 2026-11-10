@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Infrastructure\Http\Api;
 
-use App\Application\Identity\GetUser\GetUserHandler;
+use App\Application\Identity\GetUser\GetUser;
 use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\HashedPassword;
@@ -67,7 +67,7 @@ function apiBrowser(KernelBrowser $browser): array
     $container = $browser->getContainer();
     $container->set(SecurityUserProvider::class, new SecurityUserProvider($users));
     $container->set(ApiUserProvider::class, new ApiUserProvider($users));
-    $container->set(GetUserHandler::class, new GetUserHandler($users));
+    $container->set(GetUser::class, new GetUser($users));
 
     $application = new Client('Forum SPA', 'forum-spa', null);
     $application->setRedirectUris(new RedirectUri(API_REDIRECT))

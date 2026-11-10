@@ -9,35 +9,32 @@
 
 declare(strict_types=1);
 
-namespace App\Application\Identity\GetUser;
+namespace App\Application\Identity;
 
 use Slick\JSONAPI\Object\SchemaDiscover\Attributes\AsResourceObject;
 use Slick\JSONAPI\Object\SchemaDiscover\Attributes\ResourceAttribute;
 use Slick\JSONAPI\Object\SchemaDiscover\Attributes\ResourceIdentifier;
 
 /**
- * UserWithEmailResource
+ * UserResource
  *
- * The same `users` resource as UserResource plus the email address, for callers allowed to
- * see it. A separate class, so the member is absent (not null) for everyone else.
+ * A user as a JSON:API resource object, without the email address. It never carries
+ * credentials.
  *
- * @package App\Application\Identity\GetUser
+ * @package App\Application\Identity
  */
 #[AsResourceObject(type: 'users')]
-final class UserWithEmailResource
+final class UserResource
 {
     /**
      * @param string $userId The user identifier, serialized as the resource `id`.
      * @param string $name The user's display name.
-     * @param string $email The user's email address.
      */
     public function __construct(
         #[ResourceIdentifier]
         private readonly string $userId,
         #[ResourceAttribute]
         private readonly string $name,
-        #[ResourceAttribute]
-        private readonly string $email,
     ) {
     }
 }

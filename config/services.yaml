@@ -43,6 +43,6 @@ when@test:
         App\Infrastructure\Http\OAuth\ApiUserProvider:
             autowire: true
             public: true
-        App\Application\Identity\GetUser\GetUserHandler:
+        App\Application\Identity\GetUser\GetUser:
             autowire: true
             public: true
