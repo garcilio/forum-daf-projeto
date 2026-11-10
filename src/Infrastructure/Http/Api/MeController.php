@@ -13,6 +13,7 @@ namespace App\Infrastructure\Http\Api;
 
 use App\Application\Identity\GetUser\GetUser;
 use App\Application\Identity\GetUser\GetUserQuery;
+use App\Infrastructure\Http\Api\Users\UserResources;
 use App\Infrastructure\Security\SecurityUser;
 use Slick\JSONAPI\Document\DocumentEncoder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,10 +42,10 @@ final class MeController extends AbstractController
     #[IsGranted('ROLE_OAUTH2_PROFILE')]
     public function __invoke(#[CurrentUser] SecurityUser $user): Response
     {
-        $resource = ($this->getUser)(new GetUserQuery(
-            $user->userId(),
+        $resource = UserResources::of(
+            ($this->getUser)(new GetUserQuery($user->userId())),
             $this->isGranted('ROLE_OAUTH2_EMAIL'),
-        ));
+        );
 
         return new Response(
             $this->encoder->encode($resource),

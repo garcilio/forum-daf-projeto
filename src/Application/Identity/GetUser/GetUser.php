@@ -11,8 +11,7 @@ declare(strict_types=1);
 
 namespace App\Application\Identity\GetUser;
 
-use App\Application\Identity\UserResource;
-use App\Application\Identity\UserWithEmailResource;
+use App\Application\Identity\UserView;
 use App\Domain\Identity\Exception\UserNotFound;
 use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
@@ -33,11 +32,11 @@ final readonly class GetUser
     }
 
     /**
-     * Shows a user.
+     * Shows a user. How it is shown, as a web page or as JSON:API, is up to the caller.
      *
      * @throws UserNotFound When there is no user with that identifier.
      */
-    public function __invoke(GetUserQuery $query): UserResource|UserWithEmailResource
+    public function __invoke(GetUserQuery $query): UserView
     {
         try {
             $user = $this->users->findById(UserId::fromString($query->userId));
@@ -49,10 +48,6 @@ final readonly class GetUser
             throw UserNotFound::withIdentifier($query->userId);
         }
 
-        if ($query->withEmail) {
-            return new UserWithEmailResource($user->userId()->value(), $user->name(), $user->email()->value());
-        }
-
-        return new UserResource($user->userId()->value(), $user->name());
+        return UserView::fromUser($user);
     }
 }

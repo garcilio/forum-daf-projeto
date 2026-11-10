@@ -9,10 +9,9 @@
 
 declare(strict_types=1);
 
-namespace App\Infrastructure\JsonApi\Identity;
+namespace App\Infrastructure\Http\Api\Users;
 
-use App\Application\Identity\UserResource;
-use App\Application\Identity\UserWithEmailResource;
+use App\Application\Identity\UserView;
 use App\Application\Shared\Page;
 use IteratorAggregate;
 use Slick\JSONAPI\Object\SchemaDiscover\Attributes\AsResourceCollection;
@@ -28,15 +27,16 @@ use Traversable;
  *
  * @implements IteratorAggregate<int, UserResource|UserWithEmailResource>
  *
- * @package App\Infrastructure\JsonApi\Identity
+ * @package App\Infrastructure\Http\Api\Users
  */
 #[AsResourceCollection(type: 'users')]
 final readonly class UsersCollection implements IteratorAggregate
 {
     /**
-     * @param Page<UserResource|UserWithEmailResource> $page The page of users to show.
+     * @param Page<UserView> $page The page of users to show.
+     * @param bool $withEmail Whether the caller may see the email addresses.
      */
-    public function __construct(private Page $page)
+    public function __construct(private Page $page, private bool $withEmail = false)
     {
     }
 
@@ -47,6 +47,8 @@ final readonly class UsersCollection implements IteratorAggregate
      */
     public function getIterator(): Traversable
     {
-        return $this->page->getIterator();
+        return $this->page->map(
+            fn (UserView $user): UserResource|UserWithEmailResource => UserResources::of($user, $this->withEmail),
+        )->getIterator();
     }
 }

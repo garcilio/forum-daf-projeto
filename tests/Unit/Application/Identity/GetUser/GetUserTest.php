@@ -13,8 +13,7 @@ namespace App\Tests\Unit\Application\Identity\GetUser;
 
 use App\Application\Identity\GetUser\GetUser;
 use App\Application\Identity\GetUser\GetUserQuery;
-use App\Application\Identity\UserResource;
-use App\Application\Identity\UserWithEmailResource;
+use App\Application\Identity\UserView;
 use App\Domain\Identity\Exception\UserNotFound;
 use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
@@ -36,26 +35,22 @@ beforeEach(function () {
     $this->user->shouldReceive('userId')->andReturn($this->userId);
     $this->user->shouldReceive('name')->andReturn('John Doe');
     $this->user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
+    $this->user->shouldReceive('isAdmin')->andReturn(false);
 });
 
 afterEach(fn () => Mockery::close());
 
-it('shows the user without the email address by default', function () {
+it('shows the user', function () {
     $this->users->shouldReceive('findById')->once()
         ->with(Mockery::on(fn (UserId $id) => $id->equalsTo($this->userId)))
         ->andReturn($this->user);
 
-    $resource = ($this->getUser)(new GetUserQuery($this->userId->value()));
+    $view = ($this->getUser)(new GetUserQuery($this->userId->value()));
 
-    expect($resource)->toBeInstanceOf(UserResource::class);
-});
-
-it('shows the email address to a caller that may see it', function () {
-    $this->users->shouldReceive('findById')->once()->andReturn($this->user);
-
-    $resource = ($this->getUser)(new GetUserQuery($this->userId->value(), withEmail: true));
-
-    expect($resource)->toBeInstanceOf(UserWithEmailResource::class);
+    expect($view)->toBeInstanceOf(UserView::class)
+        ->and($view->id)->toBe($this->userId)
+        ->and($view->name)->toBe('John Doe')
+        ->and((string) $view->email)->toBe('john.doe@example.com');
 });
 
 it('does not show a user that is not registered', function () {

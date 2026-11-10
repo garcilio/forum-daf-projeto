@@ -9,7 +9,7 @@
 
 declare(strict_types=1);
 
-namespace App\Application\Identity;
+namespace App\Infrastructure\Http\Api\Users;
 
 use Slick\JSONAPI\Object\SchemaDiscover\Attributes\AsResourceObject;
 use Slick\JSONAPI\Object\SchemaDiscover\Attributes\ResourceAttribute;
@@ -21,7 +21,7 @@ use Slick\JSONAPI\Object\SchemaDiscover\Attributes\ResourceIdentifier;
  * A user as a JSON:API resource object, without the email address. It never carries
  * credentials.
  *
- * @package App\Application\Identity
+ * @package App\Infrastructure\Http\Api\Users
  */
 #[AsResourceObject(type: 'users')]
 final class UserResource

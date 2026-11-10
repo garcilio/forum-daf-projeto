@@ -14,7 +14,6 @@ namespace App\Infrastructure\Http\Api\Users;
 use App\Application\Identity\ListUsers\ListUsers;
 use App\Application\Identity\ListUsers\ListUsersQuery;
 use App\Infrastructure\Http\Api\PageEncoder;
-use App\Infrastructure\JsonApi\Identity\UsersCollection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,16 +54,17 @@ final class UsersController extends AbstractController
         )]
         ListUsersParameters $parameters = new ListUsersParameters(),
     ): Response {
+        $withEmail = $this->isGranted('ROLE_OAUTH2_EMAIL');
         $page = ($this->listUsers)(new ListUsersQuery(
             $parameters->filter->toFilter(),
             $parameters->page->toRequest(),
-            $this->isGranted('ROLE_OAUTH2_EMAIL'),
+            $withEmail,
             $parameters->toSort(),
         ));
 
         return new Response(
             $this->pages->encode(
-                new UsersCollection($page),
+                new UsersCollection($page, $withEmail),
                 $page,
                 $request->getBaseUrl() . $request->getPathInfo(),
                 $parameters->toQuery(),

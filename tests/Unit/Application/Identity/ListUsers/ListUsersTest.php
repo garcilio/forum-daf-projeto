@@ -15,36 +15,18 @@ use App\Application\Identity\ListUsers\ListUsers;
 use App\Application\Identity\ListUsers\ListUsersQuery;
 use App\Application\Identity\ListUsers\UserFilter;
 use App\Application\Identity\UserReader;
-use App\Application\Identity\UserResource;
 use App\Application\Identity\UserView;
-use App\Application\Identity\UserWithEmailResource;
 use App\Application\Shared\Page;
 use App\Application\Shared\PageRequest;
 use App\Application\Shared\Pagination;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\UserId;
 use Mockery;
-use ReflectionObject;
 
 arch('the use case is immutable')
     ->expect(ListUsers::class)
     ->toBeFinal()
     ->toBeReadonly();
-
-/**
- * What a resource shows, as the encoder will see it.
- *
- * @return array<string, mixed>
- */
-function resourceValues(object $resource): array
-{
-    $values = [];
-    foreach ((new ReflectionObject($resource))->getProperties() as $property) {
-        $values[$property->getName()] = $property->getValue($resource);
-    }
-
-    return $values;
-}
 
 beforeEach(function () {
     $this->reader = Mockery::mock(UserReader::class);
@@ -70,32 +52,12 @@ it('asks the reader for the users the query asks for', function () {
     expect($page)->toBeInstanceOf(Page::class);
 });
 
-it('shows the users as resources without the email address by default', function () {
-    $this->reader->shouldReceive('search')->once()
-        ->andReturn(new Page($this->views, new Pagination(1, 20, 2)));
+it('answers with the users as the reader read them, whatever the caller may see', function () {
+    $page = new Page($this->views, new Pagination(1, 20, 2));
+    $this->reader->shouldReceive('search')->twice()->andReturn($page);
 
-    $page = ($this->listUsers)(new ListUsersQuery());
-
-    expect($page->items())->toHaveCount(2)
-        ->and($page->items()[0])->toBeInstanceOf(UserResource::class)
-        ->and($page->items()[1])->toBeInstanceOf(UserResource::class)
-        ->and(resourceValues($page->items()[0]))->toBe(['userId' => $this->aliceId->value(), 'name' => 'Alice'])
-        ->and(resourceValues($page->items()[1]))->toBe(['userId' => $this->bobId->value(), 'name' => 'Bob']);
-});
-
-it('shows the email addresses to a caller that may see them', function () {
-    $this->reader->shouldReceive('search')->once()
-        ->andReturn(new Page($this->views, new Pagination(1, 20, 2)));
-
-    $page = ($this->listUsers)(new ListUsersQuery(withEmail: true));
-
-    expect($page->items()[0])->toBeInstanceOf(UserWithEmailResource::class)
-        ->and($page->items()[1])->toBeInstanceOf(UserWithEmailResource::class)
-        ->and(resourceValues($page->items()[0]))->toBe([
-            'userId' => $this->aliceId->value(),
-            'name' => 'Alice',
-            'email' => 'alice@example.com',
-        ]);
+    expect(($this->listUsers)(new ListUsersQuery()))->toBe($page)
+        ->and(($this->listUsers)(new ListUsersQuery(withEmail: true)))->toBe($page);
 });
 
 it('keeps the pagination the reader answered with', function () {
