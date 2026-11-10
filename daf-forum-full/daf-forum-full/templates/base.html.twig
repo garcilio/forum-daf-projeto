@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="{{ app.request.locale|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}DAF Forum{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}A questions & answers community for developers.{% endblock %}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22><rect x=%221%22 y=%221%22 width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%2310b3d6%22/></svg>">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    {% block stylesheets %}{% endblock %}
+
+    {% block javascripts %}
+        {% block importmap %}{{ importmap('app') }}{% endblock %}
+    {% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    {% block header %}
+        {{ include('partials/_header.html.twig') }}
+    {% endblock %}
+
+    {{ include('partials/_flashes.html.twig') }}
+
+    <main id="main">
+        {% block body %}{% endblock %}
+    </main>
+
+    {% block footer %}
+        {{ include('partials/_footer.html.twig') }}
+    {% endblock %}
+</body>
+</html>

@@ -1,0 +1,5 @@
+{% if 'ROLE_ADMIN' in user.roles %}
+    <span class="badge badge--navy">Administrator</span>
+{% else %}
+    <span class="badge">User</span>
+{% endif %}

@@ -1,0 +1,10 @@
+{% set flashes = app.flashes %}
+{% if flashes is not empty %}
+    <div class="container flashes" role="status">
+        {% for type, messages in flashes %}
+            {% for message in messages %}
+                <div class="flash flash--{{ type }}">{{ message|trans }}</div>
+            {% endfor %}
+        {% endfor %}
+    </div>
+{% endif %}
