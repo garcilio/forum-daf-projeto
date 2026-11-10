@@ -47,3 +47,14 @@ it('can be converted to JSON', function () {
             '{"id":"0192f0c0-0000-7000-8000-000000000000","name":"John Doe","email":"john.doe@example.com"}',
         );
 });
+
+it('tells whether the user is an admin, and nobody is banned yet', function () {
+    $user = User::register('John Doe', Email::fromString('john.doe@example.com'), HashedPassword::fromHash('$hashed'));
+
+    expect(UserView::fromUser($user)->admin)->toBeFalse();
+
+    $user->promote();
+
+    expect(UserView::fromUser($user)->admin)->toBeTrue()
+        ->and(UserView::fromUser($user)->banned)->toBeFalse();
+});

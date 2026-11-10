@@ -31,11 +31,15 @@ final readonly class UserView implements JsonSerializable
      * @param UserId $id The user identifier.
      * @param string $name The user's display name.
      * @param Email $email The user's email address.
+     * @param bool $admin Whether the user is an admin.
+     * @param bool $banned Whether the user is banned. Nobody can be banned until banning exists.
      */
     public function __construct(
         public UserId $id,
         public string $name,
         public Email $email,
+        public bool $admin = false,
+        public bool $banned = false,
     ) {
     }
 
@@ -52,6 +56,7 @@ final readonly class UserView implements JsonSerializable
             $user->userId(),
             $user->name(),
             $user->email(),
+            $user->isAdmin(),
         );
     }
 

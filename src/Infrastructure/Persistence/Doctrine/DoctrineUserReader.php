@@ -70,7 +70,7 @@ final readonly class DoctrineUserReader implements UserReader
         }
 
         $builder = $this->matching($query)
-            ->select('u.userId AS userId', 'u.name AS name', 'u.email AS email')
+            ->select('u.userId AS userId', 'u.name AS name', 'u.email AS email', 'u.admin AS admin')
             ->setFirstResult($request->offset())
             ->setMaxResults($request->size);
         // The directions Doctrine takes are its own SortDirection, the global enum of PHP 8.6
@@ -84,12 +84,12 @@ final readonly class DoctrineUserReader implements UserReader
         // Users the sort cannot tell apart keep the same order, so a user is never on two pages.
         $builder->addOrderBy('u.userId', \SortDirection::Ascending);
 
-        /** @var list<array{userId: User\UserId, name: string, email: User\Email}> $rows */
+        /** @var list<array{userId: User\UserId, name: string, email: User\Email, admin: bool}> $rows */
         $rows = $builder->getQuery()->getArrayResult();
 
         return new Page(
             array_map(
-                static fn (array $row): UserView => new UserView($row['userId'], $row['name'], $row['email']),
+                static fn (array $row): UserView => new UserView($row['userId'], $row['name'], $row['email'], $row['admin']),
                 $rows,
             ),
             $pagination,

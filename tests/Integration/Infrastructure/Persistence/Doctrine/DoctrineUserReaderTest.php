@@ -95,7 +95,16 @@ it('shows the users as read models, with the identifier and the email as value o
         ->and($page->items()[0])->toBeInstanceOf(UserView::class)
         ->and($page->items()[0]->id)->toBeInstanceOf(UserId::class)
         ->and($page->items()[0]->email)->toBeInstanceOf(Email::class)
-        ->and((string) $page->items()[0]->email)->toBe('carol@work.org');
+        ->and((string) $page->items()[0]->email)->toBe('carol@work.org')
+        ->and($page->items()[0]->admin)->toBeFalse();
+});
+
+it('tells which of the users are admins', function () {
+    $page = $this->reader->search(new ListUsersQuery(new UserFilter(admin: true)));
+
+    expect($page->items())->toHaveCount(1)
+        ->and($page->items()[0]->name)->toBe('Alice Admin')
+        ->and($page->items()[0]->admin)->toBeTrue();
 });
 
 it('does not build the user aggregate to show a list', function () {
