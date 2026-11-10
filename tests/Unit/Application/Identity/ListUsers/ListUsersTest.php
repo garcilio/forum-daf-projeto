@@ -14,7 +14,7 @@ namespace App\Tests\Unit\Application\Identity\ListUsers;
 use App\Application\Identity\ListUsers\ListUsers;
 use App\Application\Identity\ListUsers\ListUsersQuery;
 use App\Application\Identity\ListUsers\UserFilter;
-use App\Application\Identity\ListUsers\UserReader;
+use App\Application\Identity\UserReader;
 use App\Application\Identity\UserResource;
 use App\Application\Identity\UserView;
 use App\Application\Identity\UserWithEmailResource;

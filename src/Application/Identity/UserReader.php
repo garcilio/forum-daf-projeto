@@ -9,18 +9,19 @@
 
 declare(strict_types=1);
 
-namespace App\Application\Identity\ListUsers;
+namespace App\Application\Identity;
 
-use App\Application\Identity\UserView;
+use App\Application\Identity\ListUsers\ListUsersQuery;
 use App\Application\Shared\Page;
 
 /**
  * UserReader
  *
- * The port ListUsers reads the users through. It reads the data a list shows straight from
- * where it is kept, without building the User aggregate, so it is not the UserRepository.
+ * The port the user queries ({@see ListUsers\ListUsers}, {@see CountUsers\CountUsers}) read the
+ * users through. It reads what they show straight from where it is kept, without building the
+ * User aggregate, so it is not the UserRepository.
  *
- * @package App\Application\Identity\ListUsers
+ * @package App\Application\Identity
  */
 interface UserReader
 {
@@ -36,4 +37,13 @@ interface UserReader
      * @return Page<UserView> The page of users that match.
      */
     public function search(ListUsersQuery $query): Page;
+
+    /**
+     * Counts the users: all of them, the admins and the banned.
+     *
+     * The count is of every user there is, whatever the filters of a list.
+     *
+     * @return UserTotals The totals of the users.
+     */
+    public function totals(): UserTotals;
 }

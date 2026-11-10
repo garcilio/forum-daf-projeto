@@ -13,7 +13,7 @@ namespace App\Tests\Functional\Infrastructure\Http\Api;
 
 use App\Application\Identity\ListUsers\ListUsers;
 use App\Application\Identity\ListUsers\ListUsersQuery;
-use App\Application\Identity\ListUsers\UserReader;
+use App\Application\Identity\UserReader;
 use App\Application\Identity\ListUsers\UserSortField;
 use App\Application\Identity\UserView;
 use App\Application\Shared\Page;

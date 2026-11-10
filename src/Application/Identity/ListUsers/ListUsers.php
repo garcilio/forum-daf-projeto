@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace App\Application\Identity\ListUsers;
 
+use App\Application\Identity\UserReader;
 use App\Application\Identity\UserResource;
 use App\Application\Identity\UserView;
 use App\Application\Identity\UserWithEmailResource;

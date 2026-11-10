@@ -12,8 +12,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\Doctrine;
 
 use App\Application\Identity\ListUsers\ListUsersQuery;
-use App\Application\Identity\ListUsers\UserReader;
 use App\Application\Identity\ListUsers\UserSortField;
+use App\Application\Identity\UserReader;
+use App\Application\Identity\UserTotals;
 use App\Application\Identity\UserView;
 use App\Application\Shared\Page;
 use App\Application\Shared\Pagination;
@@ -93,6 +94,27 @@ final readonly class DoctrineUserReader implements UserReader
             ),
             $pagination,
         );
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function totals(): UserTotals
+    {
+        // One pass over the users. SUM is null when there are none, hence the COALESCE.
+        /** @var array{total: int|string, admins: int|string} $row */
+        $row = $this->entityManager->createQueryBuilder()
+            ->from(User::class, 'u')
+            ->select(
+                'COUNT(u.userId) AS total',
+                'COALESCE(SUM(CASE WHEN u.admin = true THEN 1 ELSE 0 END), 0) AS admins',
+            )
+            ->getQuery()
+            ->getSingleResult();
+
+        // Nobody can be banned until banning exists.
+        // TODO: count the banned with a SUM(CASE ...) like the admins when the ban is implemented.
+        return new UserTotals((int) $row['total'], (int) $row['admins'], 0);
     }
 
     /**

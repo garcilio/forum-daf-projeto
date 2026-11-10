@@ -320,3 +320,30 @@ it('does not narrow the users down with banned=false while nobody can be banned'
 });
 
 it('finds the users that are banned and leaves them out of banned=false')->todo();
+
+it('counts every user and the admins among them', function () {
+    $totals = $this->reader->totals();
+
+    expect($totals->total)->toBe(7)
+        ->and($totals->admins)->toBe(1);
+});
+
+it('counts the totals whatever the filters of a list, as they do not apply', function () {
+    $this->reader->search(new ListUsersQuery(new UserFilter(text: 'carol')));
+
+    expect($this->reader->totals()->total)->toBe(7);
+});
+
+it('counts nobody banned, as nobody can be banned yet', function () {
+    expect($this->reader->totals()->banned)->toBe(0);
+});
+
+it('counts no users at all as zeros, not as nulls', function () {
+    $this->entityManager->getConnection()->executeStatement('DELETE FROM users');
+
+    $totals = $this->reader->totals();
+
+    expect($totals->total)->toBe(0)
+        ->and($totals->admins)->toBe(0)
+        ->and($totals->banned)->toBe(0);
+});
