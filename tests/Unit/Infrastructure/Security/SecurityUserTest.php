@@ -53,18 +53,41 @@ it('keeps the password hash out of the serialized form', function () {
         ->and($serialized)->toContain(hash('crc32c', '$2y$04$hash'));
 });
 
-it('is created from a domain user', function () {
-    $userId = UserId::generate();
+/**
+ * A mock of a domain user.
+ */
+function domainUser(UserId $userId, bool $admin): User
+{
     $user = Mockery::mock(User::class);
     $user->shouldReceive('userId')->andReturn($userId);
     $user->shouldReceive('name')->andReturn('John Doe');
     $user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
     $user->shouldReceive('password')->andReturn(HashedPassword::fromHash('$2y$04$hash'));
+    $user->shouldReceive('isAdmin')->andReturn($admin);
 
-    $securityUser = SecurityUser::fromUser($user);
+    return $user;
+}
+
+it('is created from a domain user', function () {
+    $userId = UserId::generate();
+
+    $securityUser = SecurityUser::fromUser(domainUser($userId, admin: false));
 
     expect($securityUser->userId())->toBe($userId->value())
         ->and($securityUser->name())->toBe('John Doe')
         ->and($securityUser->getUserIdentifier())->toBe('john.doe@example.com')
-        ->and($securityUser->getPassword())->toBe('$2y$04$hash');
+        ->and($securityUser->getPassword())->toBe('$2y$04$hash')
+        ->and($securityUser->getRoles())->toBe(['ROLE_USER']);
+});
+
+it('is an admin when the domain user is an admin', function () {
+    $securityUser = SecurityUser::fromUser(domainUser(UserId::generate(), admin: true));
+
+    expect($securityUser->getRoles())->toBe(['ROLE_ADMIN', 'ROLE_USER']);
+});
+
+it('is not an admin when the domain user is not an admin', function () {
+    $securityUser = SecurityUser::fromUser(domainUser(UserId::generate(), admin: false));
+
+    expect($securityUser->getRoles())->not->toContain('ROLE_ADMIN');
 });

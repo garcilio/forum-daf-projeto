@@ -57,6 +57,7 @@ function apiBrowser(KernelBrowser $browser): array
     $user->shouldReceive('password')->andReturn(
         HashedPassword::fromHash(password_hash(API_PASSWORD, PASSWORD_BCRYPT, ['cost' => 4])),
     );
+    $user->shouldReceive('isAdmin')->andReturn(false);
     $users = Mockery::mock(UserRepository::class);
     $users->shouldReceive('findByEmail')->andReturnUsing(
         fn (Email $email) => $email->value() === API_EMAIL ? $user : null,

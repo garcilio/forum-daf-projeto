@@ -40,6 +40,7 @@ beforeEach(function () {
     $this->user->shouldReceive('name')->andReturn('John Doe');
     $this->user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
     $this->user->shouldReceive('password')->andReturn(HashedPassword::fromHash('$2y$04$hash'));
+    $this->user->shouldReceive('isAdmin')->andReturn(false);
 });
 
 afterEach(fn () => Mockery::close());

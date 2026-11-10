@@ -50,6 +50,7 @@ function oauthBrowser(KernelBrowser $client): KernelBrowser
     $user->shouldReceive('password')->andReturn(
         HashedPassword::fromHash(password_hash(OAUTH_PASSWORD, PASSWORD_BCRYPT, ['cost' => 4])),
     );
+    $user->shouldReceive('isAdmin')->andReturn(false);
     $users = Mockery::mock(UserRepository::class);
     $users->shouldReceive('findByEmail')->andReturnUsing(
         fn (Email $email) => $email->value() === OAUTH_EMAIL ? $user : null,
