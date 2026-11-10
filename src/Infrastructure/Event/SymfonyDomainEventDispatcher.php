@@ -47,11 +47,10 @@ final readonly class SymfonyDomainEventDispatcher implements DomainEventDispatch
     }
 
     /**
-     * Dispatches all domain events released by the given event generator.
-     *
-     * @param EventGenerator $eventGenerator Source that records and releases pending domain events.
+     * @inheritDoc
      */
-    public function dispatchEventsFrom(EventGenerator $eventGenerator) : void{
+    public function dispatchEventsFrom(EventGenerator $eventGenerator): void
+    {
         $this->dispatch(...$eventGenerator->releaseEvents());
     }
 }

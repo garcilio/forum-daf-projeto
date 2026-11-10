@@ -11,14 +11,26 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity;
 
+use App\Domain\AppDomainException;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\UserId;
+use App\Domain\Shared\Exception\EntityNotFound;
 
 /**
  * Provides persistence operations for user entities.
  */
 interface UserRepository
 {
+
+    /**
+     * Finds the user with the given identifier.
+     *
+     * @param UserId $userId The identifier to look for.
+     *
+     * @return User The user stored in the repository under the given identifier.
+     * @throws AppDomainException|EntityNotFound When no user is found under the given identifier.
+     */
+    public function withUserId(UserId $userId): User;
 
     /**
      * Adds a new user to the repository.

@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity;
 
+use App\Domain\Identity\Event\UserDemoted;
+use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
 use App\Domain\Identity\Exception\InvalidUserName;
 use App\Domain\Identity\User\Email;
@@ -33,6 +35,9 @@ class User implements EventGenerator
 
     /** Matches the length of the "name" column. */
     public const int NAME_MAX_LENGTH = 255;
+
+    #[ORM\Column(name: 'admin', type: 'boolean', options: ['default' => false])]
+    private bool $admin = false;
 
     /**
      * Creates a user instance.
@@ -89,6 +94,42 @@ class User implements EventGenerator
     }
 
     /**
+     * Promotes the user to an admin.
+     *
+     * Nothing happens, and no event is recorded, when the user already is an admin.
+     *
+     * @return User The promoted user.
+     */
+    public function promote(): User
+    {
+        if ($this->isAdmin()) {
+            return $this;
+        }
+
+        $this->admin = true;
+        $this->recordThat(new UserPromoted($this->userId));
+        return $this;
+    }
+
+    /**
+     * Demotes the user from an admin.
+     *
+     * Nothing happens, and no event is recorded, when the user is not an admin.
+     *
+     * @return User The demoted user.
+     */
+    public function demote(): User
+    {
+        if (!$this->isAdmin()) {
+            return $this;
+        }
+
+        $this->admin = false;
+        $this->recordThat(new UserDemoted($this->userId));
+        return $this;
+    }
+
+    /**
      * Returns the user's unique identifier.
      *
      * @return UserId The user identifier.
@@ -126,5 +167,15 @@ class User implements EventGenerator
     public function password(): HashedPassword
     {
         return $this->password;
+    }
+
+    /**
+     * Returns whether the user is an admin.
+     *
+     * @return bool Whether the user is an admin.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->admin;
     }
 }

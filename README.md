@@ -22,6 +22,14 @@ bin/console app:user:create "John Doe" john.doe@example.com
 vendor/bin/pest
 ```
 
+The integration tests that touch the database use a separate `app_test` database (every test is
+rolled back). Create it once, and migrate it again after a new migration:
+
+```sh
+bin/console doctrine:database:create --env=test --if-not-exists
+bin/console doctrine:migrations:migrate --env=test --no-interaction
+```
+
 ## OAuth 2.0 server
 
 The app is an OAuth 2.0 authorization server and resource server, built on

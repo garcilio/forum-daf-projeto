@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Identity\User;
 
+use App\Domain\Identity\Event\UserDemoted;
+use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
 use App\Domain\Identity\Exception\InvalidUserName;
 use App\Domain\Identity\User;
@@ -91,4 +93,56 @@ it('rejects a name longer than the maximum length', function () {
 
     expect(fn () => User::register($name, Email::fromString('john.doe@example.com'), HashedPassword::fromHash('hashed-password')))
         ->toThrow(InvalidUserName::class);
+});
+
+it('promotes a user to an admin', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+
+    $return = $user->promote();
+    $events = $user->releaseEvents();
+
+    expect($return)->toBe($user)
+        ->and($user->isAdmin())->toBeTrue()
+        ->and($events)->toHaveCount(1)
+        ->and($events[0])->toBeInstanceOf(UserPromoted::class);
+});
+
+it('demotes an admin to a regular user', function () {
+    $user = registeredUser();
+    $user->promote();
+    $user->releaseEvents();
+
+    $return = $user->demote();
+    $events = $user->releaseEvents();
+
+    expect($return)->toBe($user)
+        ->and($user->isAdmin())->toBeFalse()
+        ->and($events)->toHaveCount(1)
+        ->and($events[0])->toBeInstanceOf(UserDemoted::class);
+});
+
+it('only promotes a regular user', function () {
+    $user = registeredUser();
+    $user->promote();
+    $user->releaseEvents();
+
+    $return = $user->promote();
+    $events = $user->releaseEvents();
+
+    expect($return)->toBe($user)
+        ->and($user->isAdmin())->toBeTrue()
+        ->and($events)->toHaveCount(0);
+});
+
+it('only demotes admin user', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+
+    $return = $user->demote();
+    $events = $user->releaseEvents();
+
+    expect($return)->toBe($user)
+        ->and($user->isAdmin())->toBeFalse()
+        ->and($events)->toHaveCount(0);
 });
