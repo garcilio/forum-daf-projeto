@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Identity\User;
 
 use App\Domain\Identity\Event\UserDemoted;
+use App\Domain\Identity\Event\UserDetailsUpdated;
 use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
 use App\Domain\Identity\Exception\InvalidUserName;
@@ -145,4 +146,73 @@ it('only demotes admin user', function () {
     expect($return)->toBe($user)
         ->and($user->isAdmin())->toBeFalse()
         ->and($events)->toHaveCount(0);
+});
+
+it('updates the name and the email of a user', function () {
+    $user = registeredUser();
+    $email = Email::fromString('jane.doe@example.com');
+
+    $return = $user->updateDetails('Jane Doe', $email);
+
+    expect($return)->toBe($user)
+        ->and($user->name())->toBe('Jane Doe')
+        ->and($user->email())->toBe($email);
+});
+
+it('keeps the identity, the password and the admin flag when updating the details', function () {
+    $user = registeredUser();
+    $user->promote();
+    $userId = $user->userId();
+    $password = $user->password();
+
+    $user->updateDetails('Jane Doe', Email::fromString('jane.doe@example.com'));
+
+    expect($user->userId())->toBe($userId)
+        ->and($user->password())->toBe($password)
+        ->and($user->isAdmin())->toBeTrue();
+});
+
+it('records an event with the new details when they are updated', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+    $email = Email::fromString('jane.doe@example.com');
+
+    $user->updateDetails('Jane Doe', $email);
+    $events = $user->releaseEvents();
+
+    expect($events)->toHaveCount(1)
+        ->and($events[0])->toBeInstanceOf(UserDetailsUpdated::class)
+        ->and($events[0]->userId())->toBe($user->userId())
+        ->and($events[0]->name())->toBe('Jane Doe')
+        ->and($events[0]->email())->toBe($email);
+});
+
+it('rejects blank details when updating a user', function (string $name) {
+    registeredUser()->updateDetails($name, Email::fromString('jane.doe@example.com'));
+})->throws(InvalidUserName::class, 'Invalid user name')->with([
+    'empty' => '',
+    'spaces' => '   ',
+    'new line' => "\n",
+]);
+
+it('rejects a name longer than the maximum length when updating a user', function () {
+    $user = registeredUser();
+    $name = str_repeat('a', User::NAME_MAX_LENGTH + 1);
+
+    expect(fn () => $user->updateDetails($name, Email::fromString('jane.doe@example.com')))
+        ->toThrow(InvalidUserName::class);
+});
+
+it('keeps the details and records no event when the update is rejected', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+
+    try {
+        $user->updateDetails('', Email::fromString('jane.doe@example.com'));
+    } catch (InvalidUserName) {
+    }
+
+    expect($user->name())->toBe('John Doe')
+        ->and($user->email()->equalsTo(Email::fromString('john.doe@example.com')))->toBeTrue()
+        ->and($user->releaseEvents())->toBe([]);
 });

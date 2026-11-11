@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Domain\Identity;
 
 use App\Domain\Identity\Event\UserDemoted;
+use App\Domain\Identity\Event\UserDetailsUpdated;
 use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
 use App\Domain\Identity\Exception\InvalidUserName;
@@ -79,18 +80,32 @@ class User implements EventGenerator
      */
     public static function register(string $name, Email $email, HashedPassword $password): User
     {
-        if (trim($name) === '') {
-            throw InvalidUserName::blank();
-        }
-
-        if (mb_strlen($name) > self::NAME_MAX_LENGTH) {
-            throw InvalidUserName::tooLong();
-        }
+        self::assertValidName($name);
 
         $user = new self(UserId::generate(), $name, $email, $password);
         $user->recordThat(new UserRegistered($user->userId, $name, $email));
 
         return $user;
+    }
+
+    /**
+     * Updates the user's name and email address.
+     *
+     * @param string $name The new display name.
+     * @param Email $email The new email address.
+     *
+     * @return User The updated user.
+     *
+     * @throws InvalidUserName If the name is blank or longer than {@see NAME_MAX_LENGTH} characters.
+     */
+    public function updateDetails(string $name, Email $email): User
+    {
+        self::assertValidName($name);
+
+        $this->name = $name;
+        $this->email = $email;
+        $this->recordThat(new UserDetailsUpdated($this->userId, $name, $email));
+        return $this;
     }
 
     /**
@@ -177,5 +192,23 @@ class User implements EventGenerator
     public function isAdmin(): bool
     {
         return $this->admin;
+    }
+
+    /**
+     * Makes sure the given name can be used as a display name.
+     *
+     * @param string $name The name to check.
+     *
+     * @throws InvalidUserName If the name is blank or longer than {@see NAME_MAX_LENGTH} characters.
+     */
+    private static function assertValidName(string $name): void
+    {
+        if (trim($name) === '') {
+            throw InvalidUserName::blank();
+        }
+
+        if (mb_strlen($name) > self::NAME_MAX_LENGTH) {
+            throw InvalidUserName::tooLong();
+        }
     }
 }
