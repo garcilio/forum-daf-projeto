@@ -15,6 +15,8 @@ use App\Application\DomainEventDispatcher;
 use App\Application\Exception\UniqueConstraintViolation;
 use App\Application\Identity\GetUser\GetUser;
 use App\Application\Identity\UpdateUserDetails\UpdateUserDetailsHandler;
+use App\Application\Identity\UserPromotion\DemoteUserHandler;
+use App\Application\Identity\UserPromotion\PromoteUserHandler;
 use App\Application\Transaction;
 use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
@@ -99,6 +101,8 @@ function editBrowser(
     $container->set(SecurityUserProvider::class, new SecurityUserProvider($users));
     $container->set(GetUser::class, new GetUser($users));
     $container->set(UpdateUserDetailsHandler::class, new UpdateUserDetailsHandler($users, $transaction, $dispatcher));
+    $container->set(PromoteUserHandler::class, new PromoteUserHandler($users, $transaction, $dispatcher));
+    $container->set(DemoteUserHandler::class, new DemoteUserHandler($users, $transaction, $dispatcher));
 
     return [$targetId, $target, $users];
 }

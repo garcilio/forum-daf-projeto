@@ -8,13 +8,18 @@
     Routes used:
       admin_user_index   GET
       admin_user_edit    GET/POST   /admin/users/{id}/edit
+      admin_user_promote POST       token id: 'user_promote_' ~ id
+      admin_user_demote  POST       token id: 'user_demote_' ~ id
 
-    TODO: the role, ban and delete actions of the design, and the "Joined" date (the users
+    An admin can't change their own role. A banned user can't be promoted.
+
+    TODO: the ban and delete actions of the design, and the "Joined" date (the users
     have no creation date yet), are left out until they exist.
 #}
 {% extends 'base.html.twig' %}
 
 {% set display_name = user.name ?: user.email.value %}
+{% set is_self = app.user and app.user.userId == user.id.value %}
 
 {% block title %}Edit {{ display_name }} — DAF Forum{% endblock %}
 
@@ -60,6 +65,37 @@
                     <button type="submit" class="btn btn--primary">Save changes</button>
                 </div>
             {{ form_end(form) }}
+
+            <section class="card panel">
+                <h2 class="panel__title">Role</h2>
+                <div class="panel__row">
+                    <p>
+                        {% if user.banned %}
+                            Banned users can't be promoted.
+                        {% elseif user.admin %}
+                            This user is an administrator and can manage all users.
+                        {% else %}
+                            Administrators can access this console and manage every user.
+                        {% endif %}
+                    </p>
+
+                    {% set role_action = user.admin ? 'demote' : 'promote' %}
+                    {% if user.banned and not user.admin %}
+                        {# No promotion for banned users. #}
+                    {% elseif is_self %}
+                        <button type="button" class="btn btn--outline-dark" disabled title="You can't change your own role">
+                            {{- user.admin ? 'Demote to user' : 'Promote to administrator' -}}
+                        </button>
+                    {% else %}
+                        <form method="post" action="{{ path('admin_user_' ~ role_action, {id: user.id.value}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('user_' ~ role_action ~ '_' ~ user.id.value) }}">
+                            <button type="submit" class="btn btn--outline-dark">
+                                {{- user.admin ? 'Demote to user' : 'Promote to administrator' -}}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </section>
         </div>
 
         <aside class="admin__aside">
@@ -69,6 +105,13 @@
                     <dt>User ID</dt><dd>{{ user.id.value }}</dd>
                 </dl>
             </section>
+
+            {% if is_self %}
+                <section class="note">
+                    <h2 class="note__title">Good to know</h2>
+                    <p>You can't change your own role. Ask another administrator.</p>
+                </section>
+            {% endif %}
         </aside>
     </div>
 {% endblock %}
