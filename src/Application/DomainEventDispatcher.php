@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Application;
 
 use App\Domain\Shared\Event\DomainEvent;
+use App\Domain\Shared\Event\EventGenerator;
 
 /**
  * DomainEventDispatcher
@@ -29,4 +30,6 @@ interface DomainEventDispatcher
      * @param DomainEvent ...$events The domain events to dispatch.
      */
     public function dispatch(DomainEvent ...$events): void;
+
+    public function dispatchEventsFrom(EventGenerator $eventGenerator): void;
 }

@@ -1,0 +1,39 @@
+<?php
+
+/**
+ * This file is part of forum-daf
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Persistence\Doctrine;
+
+use App\Domain\Forum\Question;
+use App\Domain\Forum\QuestionRepository;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * DoctrineQuestionRepository
+ *
+ * @package App\Infrastructure\Persistence\Doctrine
+ */
+final readonly class DoctrineQuestionRepository implements QuestionRepository
+{
+
+    public function __construct(private EntityManagerInterface $entityManager)
+    {
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function add(Question $question): Question
+    {
+        $this->entityManager->persist($question);
+        return $question;
+    }
+}
