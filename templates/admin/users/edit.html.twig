@@ -1,0 +1,74 @@
+{#
+    Admin — edit the details of one user (ROLE_ADMIN only).
+
+    Contract (provided by the controller):
+      user   UserView: id, name, email, admin, banned
+      form   UserDetailsFormType view with `name` and `email` fields
+
+    Routes used:
+      admin_user_index   GET
+      admin_user_edit    GET/POST   /admin/users/{id}/edit
+
+    TODO: the role, ban and delete actions of the design, and the "Joined" date (the users
+    have no creation date yet), are left out until they exist.
+#}
+{% extends 'base.html.twig' %}
+
+{% set display_name = user.name ?: user.email.value %}
+
+{% block title %}Edit {{ display_name }} — DAF Forum{% endblock %}
+
+{% block body %}
+    <section class="page-head">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ path('app_home') }}">Home</a><span aria-hidden="true">/</span>
+                <a href="{{ path('admin_user_index') }}">Admin</a><span aria-hidden="true">/</span>
+                <a href="{{ path('admin_user_index') }}">Users</a><span aria-hidden="true">/</span>
+                <span>{{ display_name }}</span>
+            </nav>
+
+            <div class="page-head__row page-head__row--center">
+                <span class="avatar avatar--lg" aria-hidden="true">{{ display_name|first|upper }}</span>
+                <div class="page-head__grow">
+                    <h1 class="page-head__title">{{ display_name }}</h1>
+                    <div class="badges">
+                        {{ include('admin/users/_role_badge.html.twig', {user: user}) }}
+                        {{ include('admin/users/_status_badge.html.twig', {user: user}) }}
+                    </div>
+                </div>
+                <a href="{{ path('admin_user_index') }}" class="btn btn--outline">← Back to users</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin admin--split">
+        <div class="admin__main">
+            {{ form_start(form, {attr: {class: 'card panel form', novalidate: 'novalidate'}}) }}
+                <h2 class="panel__title">Profile</h2>
+                {{ form_errors(form) }}
+
+                <div class="form-grid">
+                    {{ form_row(form.name, {label: 'Name', attr: {autocomplete: 'off'}}) }}
+                    {{ form_row(form.email, {label: 'Email', attr: {autocomplete: 'off'}}) }}
+                </div>
+
+                {{ form_rest(form) }}
+
+                <div class="panel__footer">
+                    <a href="{{ path('admin_user_index') }}" class="btn btn--outline">Cancel</a>
+                    <button type="submit" class="btn btn--primary">Save changes</button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+
+        <aside class="admin__aside">
+            <section class="card panel">
+                <h2 class="panel__title panel__title--sm">Account</h2>
+                <dl class="info-list">
+                    <dt>User ID</dt><dd>{{ user.id.value }}</dd>
+                </dl>
+            </section>
+        </aside>
+    </div>
+{% endblock %}

@@ -9,10 +9,10 @@
 
     Routes used:
       admin_user_index   GET   ?filter=&q=
+      admin_user_edit    GET   /admin/users/{id}/edit   (clicking a row opens it)
 
-    TODO: the edit page, and the delete action of each row (admin_user_edit and
-    admin_user_delete in the design), and the "Joined" column (the users have no creation
-    date yet) are left out until they exist.
+    TODO: the delete action of each row (admin_user_delete in the design), and the "Joined"
+    column (the users have no creation date yet) are left out until they exist.
 #}
 {% extends 'base.html.twig' %}
 
@@ -72,13 +72,14 @@
                 <tbody>
                     {% for user in users %}
                         {% set is_self = app.user and app.user.userId == user.id.value %}
-                        <tr>
+                        <tr class="table__row--link">
                             <td>
                                 <div class="user-cell">
                                     <span class="avatar avatar--sm" aria-hidden="true">{{ (user.name ?: user.email.value)|first|upper }}</span>
                                     <div class="user-cell__text">
                                         <span class="user-cell__name">
-                                            {{ user.name ?: user.email.value }}
+                                            {# The ::after of .row-link covers the whole row, so the row is clickable. #}
+                                            <a href="{{ path('admin_user_edit', {id: user.id.value}) }}" class="row-link">{{ user.name ?: user.email.value }}</a>
                                             {% if is_self %}<span class="text-muted">(you)</span>{% endif %}
                                         </span>
                                         <span class="user-cell__email">{{ user.email.value }}</span>
