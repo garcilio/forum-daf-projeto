@@ -11,11 +11,12 @@ namespace App\Tests\Unit\Application\Forum\PostQuestion;
 use App\Application\DomainEventDispatcher;
 use App\Application\Forum\PostQuestion\PostQuestionCommand;
 use App\Application\Forum\PostQuestion\PostQuestionHandler;
+use App\Application\Forum\QuestionView;
 use App\Application\Transaction;
 use App\Domain\Forum\Question;
-use App\Domain\Forum\Question\QuestionId;
 use App\Domain\Forum\QuestionRepository;
 use App\Domain\Identity\User;
+use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
 
@@ -26,6 +27,10 @@ beforeEach(function () {
     $this->user = \Mockery::mock(User::class);
     $this->user->shouldReceive('userId')
         ->andReturn($this->userId);
+    $this->user->shouldReceive('name')
+        ->andReturn('John Doe');
+    $this->user->shouldReceive('email')
+        ->andReturn(Email::fromString('john.doe@example.com'));
 
     $this->users->shouldReceive('findById')
         ->with($this->userId)
@@ -51,9 +56,13 @@ it('creates a question', function () {
     $handler = new PostQuestionHandler($this->users, $this->questions, $this->transaction, $this->eventDispatcher);
     $command = new PostQuestionCommand('title', 'content', $this->userId);
 
-    $questionId = $handler($command);
+    $view = $handler($command);
 
-    expect($questionId)->toBeInstanceOf(QuestionId::class);
+    expect($view)->toBeInstanceOf(QuestionView::class)
+        ->and($view->title)->toBe('title')
+        ->and($view->body)->toBe('content')
+        ->and($view->user->id)->toBe($this->userId)
+        ->and($view->user->name)->toBe('John Doe');
     $this->users->shouldHaveReceived('findById')->once();
 });
 

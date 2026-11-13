@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Application\Forum\PostQuestion;
 
 use App\Application\DomainEventDispatcher;
+use App\Application\Forum\QuestionView;
 use App\Application\Transaction;
 use App\Domain\Forum\Question;
 use App\Domain\Forum\Question\QuestionId;
@@ -33,14 +34,14 @@ final class PostQuestionHandler
     ) {
     }
 
-    public function __invoke(PostQuestionCommand $command): QuestionId
+    public function __invoke(PostQuestionCommand $command): QuestionView
     {
         $user = $this->users->findById($command->userId);
-        $operation = fn() => Question::createFromPost($user, $command->title, $command->body);
-        $question = $this->transaction->run($operation);
-        $this->questions->add($question);
+        $question = $this->transaction->run(
+            fn() => $this->questions->add(Question::createFromPost($user, $command->title, $command->body))
+        );
         $this->eventDispatcher->dispatchEventsFrom($question);
 
-        return $question->questionId();
+        return QuestionView::fromQuestion($question);
     }
 }

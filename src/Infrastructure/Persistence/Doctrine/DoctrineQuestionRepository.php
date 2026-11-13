@@ -15,12 +15,14 @@ use App\Domain\Forum\Question;
 use App\Domain\Forum\QuestionRepository;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * DoctrineQuestionRepository
  *
  * @package App\Infrastructure\Persistence\Doctrine
  */
+#[AsAlias(QuestionRepository::class)]
 final readonly class DoctrineQuestionRepository implements QuestionRepository
 {
 

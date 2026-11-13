@@ -17,21 +17,36 @@ use App\Domain\Identity\User;
 use App\Domain\Shared\Event\EventGenerator;
 use App\Domain\Shared\Event\EventGeneratorMethods;
 use DateTimeImmutable;
+use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Question
  *
  * @package App\Domain\Forum
  */
+#[ORM\Entity]
+#[ORM\Table(name: 'questions')]
 class Question implements EventGenerator
 {
     use EventGeneratorMethods;
 
     private function __construct(
+        #[ORM\Id]
+        #[ORM\GeneratedValue(strategy: 'NONE')]
+        #[ORM\Column(name: 'id', type: 'question_id')]
         private readonly QuestionId $questionId,
+
+        #[ORM\ManyToOne(targetEntity: User::class)]
+        #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id')]
         private readonly User $user,
+
+        #[ORM\Column(type: 'string')]
         private string $title,
+
+        #[ORM\Column(type: 'text')]
         private string $body,
+
+        #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
         private readonly DateTimeImmutable $createdAt
     ) {
     }
