@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\Doctrine;
 
 use App\Domain\Forum\Question;
+use App\Domain\Forum\Question\QuestionId;
 use App\Domain\Forum\QuestionRepository;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,6 +37,12 @@ final readonly class DoctrineQuestionRepository implements QuestionRepository
     public function add(Question $question): Question
     {
         $this->entityManager->persist($question);
+        return $question;
+    }
+
+    public function withQuestionId(QuestionId $questionId): Question
+    {
+        $question = $this->entityManager->find(Question::class, $questionId);
         return $question;
     }
 }

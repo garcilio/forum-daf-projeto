@@ -28,7 +28,11 @@ class PostQuestionController extends AbstractController
             Response::HTTP_CREATED,
             [
                 'Content-Type' => 'application/vnd.api+json',
-                'Cache-Control' => 'no-store'
+                'Cache-Control' => 'no-store',
+                'Location' => $this->generateUrl(
+                    'api_read_question',
+                    ['questionId' => (string) $question->questionId]
+                )
             ],
         );
     }

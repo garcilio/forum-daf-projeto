@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Forum;
 
+use App\Domain\Forum\Question\QuestionId;
+
 /**
  * QuestionRepository
  *
@@ -26,4 +28,6 @@ interface QuestionRepository
      * @return Question The persisted question
      */
     public function add(Question $question): Question;
+
+    public function withQuestionId(QuestionId $questionId): Question;
 }
