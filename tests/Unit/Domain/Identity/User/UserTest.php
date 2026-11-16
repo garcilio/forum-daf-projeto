@@ -13,6 +13,7 @@ namespace App\Tests\Unit\Domain\Identity\User;
 
 use App\Domain\Identity\Event\UserDemoted;
 use App\Domain\Identity\Event\UserDetailsUpdated;
+use App\Domain\Identity\Event\UserPasswordChanged;
 use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
 use App\Domain\Identity\Exception\InvalidUserName;
@@ -215,4 +216,31 @@ it('keeps the details and records no event when the update is rejected', functio
     expect($user->name())->toBe('John Doe')
         ->and($user->email()->equalsTo(Email::fromString('john.doe@example.com')))->toBeTrue()
         ->and($user->releaseEvents())->toBe([]);
+});
+
+it('replaces the password and keeps the rest', function () {
+    $user = registeredUser();
+    $userId = $user->userId();
+    $email = $user->email();
+    $password = HashedPassword::fromHash('another-hash');
+
+    $return = $user->changePassword($password);
+
+    expect($return)->toBe($user)
+        ->and($user->password())->toBe($password)
+        ->and($user->userId())->toBe($userId)
+        ->and($user->email())->toBe($email)
+        ->and($user->name())->toBe('John Doe');
+});
+
+it('records an event, without the password, when the password is changed', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+
+    $user->changePassword(HashedPassword::fromHash('another-hash'));
+    $events = $user->releaseEvents();
+
+    expect($events)->toHaveCount(1)
+        ->and($events[0])->toBeInstanceOf(UserPasswordChanged::class)
+        ->and($events[0]->userId)->toBe($user->userId());
 });

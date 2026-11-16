@@ -13,6 +13,7 @@ namespace App\Domain\Identity;
 
 use App\Domain\Identity\Event\UserDemoted;
 use App\Domain\Identity\Event\UserDetailsUpdated;
+use App\Domain\Identity\Event\UserPasswordChanged;
 use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
 use App\Domain\Identity\Exception\InvalidUserName;
@@ -105,6 +106,20 @@ class User implements EventGenerator
         $this->name = $name;
         $this->email = $email;
         $this->recordThat(new UserDetailsUpdated($this->userId, $name, $email));
+        return $this;
+    }
+
+    /**
+     * Replaces the user's password.
+     *
+     * @param HashedPassword $password The new, already hashed, password.
+     *
+     * @return User The user with the new password.
+     */
+    public function changePassword(HashedPassword $password): User
+    {
+        $this->password = $password;
+        $this->recordThat(new UserPasswordChanged($this->userId));
         return $this;
     }
 

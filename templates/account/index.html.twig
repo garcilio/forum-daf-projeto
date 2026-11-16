@@ -1,0 +1,120 @@
+{#
+    My account — two use cases on one page: UpdateUserDetails and ChangePassword.
+
+    Contract (provided by the controller):
+      detailsForm    form view for UpdateUserDetails: name, email
+                     action → app_account_details (POST)
+      passwordForm   form view for ChangePassword: currentPassword,
+                     newPassword (RepeatedType → newPassword.first / newPassword.second)
+                     action → app_account_password (POST)
+      app.user       name, userIdentifier, createdAt
+
+    Each form posts to its own route. On a validation error, the controller re-renders this
+    template with the failing form bound and the other one fresh; on success it redirects to
+    app_account with a flash ('success').
+#}
+{% extends 'base.html.twig' %}
+
+{% set display_name = app.user.name ?: app.user.userIdentifier %}
+
+{% block title %}My account — DAF Forum{% endblock %}
+
+{% block body %}
+    <section class="page-head">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ path('app_home') }}">Home</a><span aria-hidden="true">/</span>
+                <span>My account</span>
+            </nav>
+
+            <div class="page-head__row page-head__row--center">
+                <span class="avatar avatar--lg" aria-hidden="true">{{ display_name|first|upper }}</span>
+                <div class="page-head__grow">
+                    <h1 class="page-head__title">My account</h1>
+                    <p class="text-muted">
+                        {{ app.user.userIdentifier }}
+                        {% if app.user.createdAt is defined and app.user.createdAt %} · member since {{ app.user.createdAt|date('M j, Y') }}{% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container account">
+        <nav class="subnav card" aria-label="Account sections">
+            <a href="#details" class="subnav__item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0116 0"></path></svg>
+                Profile details
+            </a>
+            <a href="#password" class="subnav__item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+                Password
+            </a>
+        </nav>
+
+        <div class="account__main">
+            {# UpdateUserDetails #}
+            {{ form_start(detailsForm, {attr: {id: 'details', class: 'card panel form', novalidate: 'novalidate'}}) }}
+                <header>
+                    <h2 class="panel__title">Profile details</h2>
+                    <p class="text-muted panel__lead">Your name is shown next to your questions and answers.</p>
+                </header>
+
+                {{ form_errors(detailsForm) }}
+
+                <div class="form-grid">
+                    {{ form_row(detailsForm.name, {label: 'Name', attr: {autocomplete: 'name'}}) }}
+                    {{ form_row(detailsForm.email, {
+                        label: 'Email',
+                        help: 'You sign in with this email.',
+                        attr: {autocomplete: 'email'}
+                    }) }}
+                </div>
+
+                {{ form_rest(detailsForm) }}
+
+                <div class="panel__footer">
+                    <button type="submit" class="btn btn--primary">Save details</button>
+                </div>
+            {{ form_end(detailsForm) }}
+
+            {# ChangePassword #}
+            {{ form_start(passwordForm, {attr: {id: 'password', class: 'card panel form', novalidate: 'novalidate'}}) }}
+                <header>
+                    <h2 class="panel__title">Change password</h2>
+                    <p class="text-muted panel__lead">Confirm your current password, then choose a new one.</p>
+                </header>
+
+                {{ form_errors(passwordForm) }}
+
+                <div class="form-narrow">
+                    {{ form_row(passwordForm.currentPassword, {
+                        label: 'Current password',
+                        attr: {autocomplete: 'current-password'}
+                    }) }}
+                </div>
+
+                <div class="form-grid">
+                    {{ form_row(passwordForm.newPassword.first, {
+                        label: 'New password',
+                        help: 'At least 8 characters. Mix letters, numbers and symbols.',
+                        attr: {autocomplete: 'new-password'}
+                    }) }}
+                    {{ form_row(passwordForm.newPassword.second, {
+                        label: 'Repeat new password',
+                        attr: {autocomplete: 'new-password'}
+                    }) }}
+                </div>
+
+                {# RepeatedType "passwords don't match" error lives on the parent field. #}
+                {{ form_errors(passwordForm.newPassword) }}
+
+                {{ form_rest(passwordForm) }}
+
+                <div class="panel__footer">
+                    <button type="submit" class="btn btn--primary">Change password</button>
+                </div>
+            {{ form_end(passwordForm) }}
+        </div>
+    </div>
+{% endblock %}

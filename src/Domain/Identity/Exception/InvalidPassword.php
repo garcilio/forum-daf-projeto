@@ -67,6 +67,16 @@ final class InvalidPassword extends RuntimeException implements AppDomainExcepti
         );
     }
 
+    public static function incorrect(?string $source = null): self
+    {
+        return new self(
+            'Password is incorrect',
+            'incorrect_password',
+            'The current password is not correct.',
+            source: $source,
+        );
+    }
+
     public static function emptyHash(): self
     {
         return new self(

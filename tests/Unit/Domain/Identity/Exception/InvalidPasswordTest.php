@@ -57,3 +57,13 @@ it('has a factory method for empty hashes', function () {
     expect($exception->code())->toBe('invalid_password_hash')
         ->and($exception->statusCode())->toBe(500);
 });
+
+it('has a factory method for an incorrect current password', function () {
+    $exception = InvalidPassword::incorrect('currentPassword');
+
+    expect($exception->getMessage())->toBe('Password is incorrect')
+        ->and($exception->code())->toBe('incorrect_password')
+        ->and($exception->details())->toBe('The current password is not correct.')
+        ->and($exception->statusCode())->toBe(400)
+        ->and($exception->source())->toBe('currentPassword');
+});
