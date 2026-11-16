@@ -1,0 +1,109 @@
+{#
+    Admin — user management (ROLE_ADMIN only).
+
+    Contract (provided by the controller):
+      users    iterable of User: id, name, userIdentifier (email), roles, banned (isBanned()), createdAt
+      stats    {total, admins, banned}
+      filter   'all' | 'admins' | 'banned'
+      query    search text or null
+
+    Routes used:
+      admin_user_index   GET   ?filter=&q=
+      admin_user_edit    GET   /admin/users/{id}/edit   (clicking a row opens it)
+      admin_user_delete  POST  token id: 'user_delete_' ~ id
+
+    Promote/demote and ban are only available on the edit page.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}User management — DAF Forum{% endblock %}
+
+{% block body %}
+    <section class="page-head">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ path('app_home') }}">Home</a><span aria-hidden="true">/</span>
+                <span>Admin</span><span aria-hidden="true">/</span>
+                <span>Users</span>
+            </nav>
+
+            <div class="page-head__row">
+                <div>
+                    <h1 class="page-head__title">User management</h1>
+                    <p class="text-muted">Select a user to edit, promote or ban them.</p>
+                </div>
+
+                <dl class="stats">
+                    <div class="stat"><dt>Users</dt><dd>{{ stats.total }}</dd></div>
+                    <div class="stat stat--navy"><dt>Admins</dt><dd>{{ stats.admins }}</dd></div>
+                    <div class="stat stat--danger"><dt>Banned</dt><dd>{{ stats.banned }}</dd></div>
+                </dl>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin">
+        <div class="toolbar">
+            <nav class="segmented" aria-label="Filter users">
+                {% for key, label in {all: 'All', admins: 'Admins', banned: 'Banned'} %}
+                    <a href="{{ path('admin_user_index', {filter: key, q: query}) }}"
+                       class="segmented__item"
+                       {% if filter == key %}aria-current="page"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </nav>
+
+            <form method="get" action="{{ path('admin_user_index') }}" class="search" role="search">
+                <input type="hidden" name="filter" value="{{ filter }}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+                <label for="user-search" class="visually-hidden">Search users</label>
+                <input id="user-search" type="search" name="q" value="{{ query }}" placeholder="Search by name or email…">
+            </form>
+        </div>
+
+        <div class="card table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">User</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Joined</th>
+                        <th scope="col" class="table__actions"><span class="visually-hidden">Delete</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        {% set is_self = app.user and user.id == app.user.id %}
+                        <tr class="table__row--link">
+                            <td>
+                                <div class="user-cell">
+                                    <span class="avatar avatar--sm" aria-hidden="true">{{ (user.name ?: user.userIdentifier)|first|upper }}</span>
+                                    <div class="user-cell__text">
+                                        <span class="user-cell__name">
+                                            {# The ::after of .row-link covers the whole row, so the row is clickable. #}
+                                            <a href="{{ path('admin_user_edit', {id: user.id}) }}" class="row-link">{{ user.name ?: user.userIdentifier }}</a>
+                                            {% if is_self %}<span class="text-muted">(you)</span>{% endif %}
+                                        </span>
+                                        <span class="user-cell__email">{{ user.userIdentifier }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ include('admin/users/_role_badge.html.twig', {user: user}) }}</td>
+                            <td>{{ include('admin/users/_status_badge.html.twig', {user: user}) }}</td>
+                            <td class="text-muted">{{ user.createdAt|date('M j, Y') }}</td>
+                            <td class="table__actions">
+                                {{ include('admin/users/_delete_button.html.twig', {user: user, is_self: is_self}) }}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="table__empty">No users match this filter.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{ include('admin/_confirm_dialog.html.twig') }}
+{% endblock %}

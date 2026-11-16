@@ -38,7 +38,7 @@ final class ReadQuestionController extends AbstractController
     public function handle(string $questionId): Response
     {
         $questionId = QuestionId::fromString($questionId);
-        $question = $this->questions->query(new ReadQuestionQuery($questionId));
+        $question = ($this->questions)(new ReadQuestionQuery($questionId));
         return new Response(
             content: $this->documentEncoder->encode($question),
             headers: ['Content-Type' => 'application/vnd.api+json'],

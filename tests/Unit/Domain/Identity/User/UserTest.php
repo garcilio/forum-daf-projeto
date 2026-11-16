@@ -11,6 +11,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Identity\User;
 
+use App\Domain\Identity\Event\UserDemoted;
+use App\Domain\Identity\Event\UserDetailsUpdated;
+use App\Domain\Identity\Event\UserPasswordChanged;
+use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
 use App\Domain\Identity\Exception\InvalidUserName;
 use App\Domain\Identity\User;
@@ -91,4 +95,152 @@ it('rejects a name longer than the maximum length', function () {
 
     expect(fn () => User::register($name, Email::fromString('john.doe@example.com'), HashedPassword::fromHash('hashed-password')))
         ->toThrow(InvalidUserName::class);
+});
+
+it('promotes a user to an admin', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+
+    $return = $user->promote();
+    $events = $user->releaseEvents();
+
+    expect($return)->toBe($user)
+        ->and($user->isAdmin())->toBeTrue()
+        ->and($events)->toHaveCount(1)
+        ->and($events[0])->toBeInstanceOf(UserPromoted::class);
+});
+
+it('demotes an admin to a regular user', function () {
+    $user = registeredUser();
+    $user->promote();
+    $user->releaseEvents();
+
+    $return = $user->demote();
+    $events = $user->releaseEvents();
+
+    expect($return)->toBe($user)
+        ->and($user->isAdmin())->toBeFalse()
+        ->and($events)->toHaveCount(1)
+        ->and($events[0])->toBeInstanceOf(UserDemoted::class);
+});
+
+it('only promotes a regular user', function () {
+    $user = registeredUser();
+    $user->promote();
+    $user->releaseEvents();
+
+    $return = $user->promote();
+    $events = $user->releaseEvents();
+
+    expect($return)->toBe($user)
+        ->and($user->isAdmin())->toBeTrue()
+        ->and($events)->toHaveCount(0);
+});
+
+it('only demotes admin user', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+
+    $return = $user->demote();
+    $events = $user->releaseEvents();
+
+    expect($return)->toBe($user)
+        ->and($user->isAdmin())->toBeFalse()
+        ->and($events)->toHaveCount(0);
+});
+
+it('updates the name and the email of a user', function () {
+    $user = registeredUser();
+    $email = Email::fromString('jane.doe@example.com');
+
+    $return = $user->updateDetails('Jane Doe', $email);
+
+    expect($return)->toBe($user)
+        ->and($user->name())->toBe('Jane Doe')
+        ->and($user->email())->toBe($email);
+});
+
+it('keeps the identity, the password and the admin flag when updating the details', function () {
+    $user = registeredUser();
+    $user->promote();
+    $userId = $user->userId();
+    $password = $user->password();
+
+    $user->updateDetails('Jane Doe', Email::fromString('jane.doe@example.com'));
+
+    expect($user->userId())->toBe($userId)
+        ->and($user->password())->toBe($password)
+        ->and($user->isAdmin())->toBeTrue();
+});
+
+it('records an event with the new details when they are updated', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+    $email = Email::fromString('jane.doe@example.com');
+
+    $user->updateDetails('Jane Doe', $email);
+    $events = $user->releaseEvents();
+
+    expect($events)->toHaveCount(1)
+        ->and($events[0])->toBeInstanceOf(UserDetailsUpdated::class)
+        ->and($events[0]->userId())->toBe($user->userId())
+        ->and($events[0]->name())->toBe('Jane Doe')
+        ->and($events[0]->email())->toBe($email);
+});
+
+it('rejects blank details when updating a user', function (string $name) {
+    registeredUser()->updateDetails($name, Email::fromString('jane.doe@example.com'));
+})->throws(InvalidUserName::class, 'Invalid user name')->with([
+    'empty' => '',
+    'spaces' => '   ',
+    'new line' => "\n",
+]);
+
+it('rejects a name longer than the maximum length when updating a user', function () {
+    $user = registeredUser();
+    $name = str_repeat('a', User::NAME_MAX_LENGTH + 1);
+
+    expect(fn () => $user->updateDetails($name, Email::fromString('jane.doe@example.com')))
+        ->toThrow(InvalidUserName::class);
+});
+
+it('keeps the details and records no event when the update is rejected', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+
+    try {
+        $user->updateDetails('', Email::fromString('jane.doe@example.com'));
+    } catch (InvalidUserName) {
+    }
+
+    expect($user->name())->toBe('John Doe')
+        ->and($user->email()->equalsTo(Email::fromString('john.doe@example.com')))->toBeTrue()
+        ->and($user->releaseEvents())->toBe([]);
+});
+
+it('replaces the password and keeps the rest', function () {
+    $user = registeredUser();
+    $userId = $user->userId();
+    $email = $user->email();
+    $password = HashedPassword::fromHash('another-hash');
+
+    $return = $user->changePassword($password);
+
+    expect($return)->toBe($user)
+        ->and($user->password())->toBe($password)
+        ->and($user->userId())->toBe($userId)
+        ->and($user->email())->toBe($email)
+        ->and($user->name())->toBe('John Doe');
+});
+
+it('records an event, without the password, when the password is changed', function () {
+    $user = registeredUser();
+    $user->releaseEvents();
+
+    $user->changePassword(HashedPassword::fromHash('another-hash'));
+    $events = $user->releaseEvents();
+
+    expect($events)->toHaveCount(1)
+        ->and($events[0])->toBeInstanceOf(UserPasswordChanged::class)
+        ->and($events[0]->userId)->toBe($user->userId());
 });

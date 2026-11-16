@@ -1,0 +1,123 @@
+{#
+    OAuth 2.0 consent screen.
+
+    Contract (provided by the controller):
+      client.name              Name of the application asking for access, e.g. "Forum SPA"
+      client.identifier        Client identifier
+      scopes                   List of {id, label, description}, human readable (ScopeDescriptions.php)
+      app.user.name            Name of the signed-in user
+      app.user.userIdentifier  Email of the signed-in user
+      action                   Form action URL. Must be used exactly as given (carries the OAuth request in the query)
+      csrf_token               Value of the hidden _token field
+      error                    Message when the token expired, or null
+
+    Must not change:
+      - method="post" to {{ action }}
+      - <input type="hidden" name="_token" value="{{ csrf_token }}">
+      - Two submit buttons, name="decision", value="approve" / value="deny"
+      - "Not you?" links to app_logout (GET)
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}Authorize {{ client.name }} — DAF Forum{% endblock %}
+
+{% block body_class %}page-auth{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block body %}
+    <div class="auth">
+        <section class="auth__aside">
+            <span class="brand">
+                {{ include('partials/_logo.html.twig') }}
+                <span class="brand__name">DAF Forum</span>
+            </span>
+
+            <div class="auth__pitch">
+                <h1 class="auth__headline">Review before you allow access.</h1>
+                <p>An application is asking to act on your behalf. It will never see your password — only an access token limited to the permissions listed here.</p>
+            </div>
+
+            <ul class="checklist">
+                <li>Your password stays with DAF Forum</li>
+                <li>Access is limited to the listed permissions</li>
+                <li>Only allow applications you trust</li>
+            </ul>
+        </section>
+
+        <section class="auth__main">
+            <div class="card auth__card consent">
+                <div class="consent__link" aria-hidden="true">
+                    <span class="consent__client-mark">{{ client.name|slice(0, 2)|upper }}</span>
+                    <span class="consent__dots"><span></span><span></span><span></span></span>
+                    <svg class="consent__app-mark" width="56" height="56" viewBox="0 0 34 34">
+                        <rect x="1" y="1" width="32" height="32" rx="9" fill="#1d2746"></rect>
+                        <path d="M10 13h14M10 18h9M13 24l-3 3v-3" stroke="#10b3d6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </div>
+
+                <header>
+                    <h2 class="consent__title">
+                        <span class="consent__client">{{ client.name }}</span> wants to access your DAF Forum account
+                    </h2>
+                </header>
+
+                <div class="consent__account">
+                    <span class="avatar avatar--sm" aria-hidden="true">
+                        {{- (app.user.name ?: app.user.userIdentifier)|first|upper -}}
+                    </span>
+                    <div class="consent__account-text">
+                        <span class="consent__account-name">{{ app.user.name ?: app.user.userIdentifier }}</span>
+                        <span class="consent__account-email">{{ app.user.userIdentifier }}</span>
+                    </div>
+                    <a href="{{ path('app_logout') }}" class="consent__switch">Not you?</a>
+                </div>
+
+                {% if error %}
+                    <div class="alert alert--danger" role="alert">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5h.01"></path></svg>
+                        <span>{{ error }}</span>
+                    </div>
+                {% endif %}
+
+                {% if scopes is not empty %}
+                    <div class="consent__scopes">
+                        <h3 class="consent__scopes-title">This will allow {{ client.name }} to:</h3>
+                        <ul class="scope-list">
+                            {% for scope in scopes %}
+                                <li class="scope">
+                                    <span class="scope__icon" aria-hidden="true">
+                                        {{ include('oauth/_scope_icon.html.twig', {scope_id: scope.id}) }}
+                                    </span>
+                                    <span class="scope__text">
+                                        <span class="scope__label">{{ scope.label }}</span>
+                                        {% if scope.description %}
+                                            <span class="scope__description">{{ scope.description }}</span>
+                                        {% endif %}
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{{ action }}" class="consent__form">
+                    <input type="hidden" name="_token" value="{{ csrf_token }}">
+
+                    {# Deny comes first in the DOM, so pressing Enter never grants access by accident. #}
+                    <div class="consent__actions">
+                        <button type="submit" name="decision" value="deny" class="btn btn--outline btn--lg">Deny</button>
+                        <button type="submit" name="decision" value="approve" class="btn btn--primary btn--lg">Allow access</button>
+                    </div>
+
+                    <p class="consent__note">After you choose, you'll be sent back to {{ client.name }}.</p>
+                </form>
+
+                <footer class="consent__meta">
+                    Client ID: <code>{{ client.identifier }}</code>
+                </footer>
+            </div>
+        </section>
+    </div>
+{% endblock %}

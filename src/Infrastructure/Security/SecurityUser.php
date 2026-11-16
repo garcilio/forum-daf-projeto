@@ -46,6 +46,8 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
     /**
      * Creates the security user that represents a domain user.
      *
+     * An admin of the domain gets the ROLE_ADMIN role.
+     *
      * @param User $user The domain user.
      *
      * @return self The security user.
@@ -57,6 +59,7 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
             $user->name(),
             $user->email()->value(),
             $user->password()->value(),
+            $user->isAdmin() ? ['ROLE_ADMIN'] : ['ROLE_USER'],
         );
     }
 

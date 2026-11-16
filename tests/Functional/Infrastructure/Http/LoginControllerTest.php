@@ -44,6 +44,7 @@ function clientWithRegisteredUser(KernelBrowser $client): KernelBrowser
     $user->shouldReceive('password')->andReturn(
         HashedPassword::fromHash(password_hash(LOGIN_PASSWORD, PASSWORD_BCRYPT, ['cost' => 4])),
     );
+    $user->shouldReceive('isAdmin')->andReturn(false);
 
     $users = Mockery::mock(UserRepository::class);
     $users->shouldReceive('findByEmail')->andReturnUsing(

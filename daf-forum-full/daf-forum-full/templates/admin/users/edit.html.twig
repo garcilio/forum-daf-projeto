@@ -1,0 +1,202 @@
+{#
+    Admin — edit one user (ROLE_ADMIN only).
+
+    Contract (provided by the controller):
+      user        User: id, name, userIdentifier (email), roles, banned (isBanned()), createdAt,
+                  banReason, bannedAt, bannedBy (User|null)
+      form        UserAdminType view with `name` and `email` fields
+      ban_error   (optional) validation message for the ban reason, or null
+      ban_reason  (optional) previously typed reason, to refill the textarea after an error
+
+    Role, ban and delete are separate POST actions, so they live outside the profile form:
+      admin_user_promote POST  token id: 'user_promote_' ~ id
+      admin_user_demote  POST  token id: 'user_demote_' ~ id
+      admin_user_ban     POST  token id: 'user_ban_' ~ id   field: reason (required, min 10 chars)
+      admin_user_delete  POST  token id: 'user_delete_' ~ id
+
+    A ban is permanent: there is no unban. Banned users can't be promoted.
+#}
+{% extends 'base.html.twig' %}
+
+{% set display_name = user.name ?: user.userIdentifier %}
+{% set is_admin = 'ROLE_ADMIN' in user.roles %}
+{% set is_self = app.user and user.id == app.user.id %}
+
+{% block title %}Edit {{ display_name }} — DAF Forum{% endblock %}
+
+{% block body %}
+    <section class="page-head">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ path('app_home') }}">Home</a><span aria-hidden="true">/</span>
+                <a href="{{ path('admin_user_index') }}">Admin</a><span aria-hidden="true">/</span>
+                <a href="{{ path('admin_user_index') }}">Users</a><span aria-hidden="true">/</span>
+                <span>{{ display_name }}</span>
+            </nav>
+
+            <div class="page-head__row page-head__row--center">
+                <span class="avatar avatar--lg" aria-hidden="true">{{ display_name|first|upper }}</span>
+                <div class="page-head__grow">
+                    <h1 class="page-head__title">{{ display_name }}</h1>
+                    <div class="badges">
+                        {{ include('admin/users/_role_badge.html.twig', {user: user}) }}
+                        {{ include('admin/users/_status_badge.html.twig', {user: user}) }}
+                    </div>
+                </div>
+                <a href="{{ path('admin_user_index') }}" class="btn btn--outline">← Back to users</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin admin--split">
+        <div class="admin__main">
+            {{ form_start(form, {attr: {class: 'card panel form', novalidate: 'novalidate'}}) }}
+                <h2 class="panel__title">Profile</h2>
+                {{ form_errors(form) }}
+
+                <div class="form-grid">
+                    {{ form_row(form.name, {label: 'Name', attr: {autocomplete: 'off'}}) }}
+                    {{ form_row(form.email, {label: 'Email', attr: {autocomplete: 'off'}}) }}
+                </div>
+
+                {{ form_rest(form) }}
+
+                <div class="panel__footer">
+                    <a href="{{ path('admin_user_index') }}" class="btn btn--outline">Cancel</a>
+                    <button type="submit" class="btn btn--primary">Save changes</button>
+                </div>
+            {{ form_end(form) }}
+
+            <section class="card panel">
+                <h2 class="panel__title">Role</h2>
+                <div class="panel__row">
+                    <p>
+                        {% if user.banned %}
+                            Banned users can't be promoted.
+                        {% elseif is_admin %}
+                            This user is an administrator and can manage all users.
+                        {% else %}
+                            Administrators can access this console and manage every user.
+                        {% endif %}
+                    </p>
+
+                    {% set role_action = is_admin ? 'demote' : 'promote' %}
+                    {% if user.banned %}
+                        {# No role change for banned users. #}
+                    {% elseif is_self %}
+                        <button type="button" class="btn btn--outline-dark" disabled title="You can't change your own role">
+                            {{- include('admin/users/_icon_shield.html.twig') -}}
+                            {{ is_admin ? 'Demote to user' : 'Promote to administrator' }}
+                        </button>
+                    {% else %}
+                        <form method="post" action="{{ path('admin_user_' ~ role_action, {id: user.id}) }}"
+                              {% if is_admin %}
+                                  data-confirm="{{ display_name }} will lose access to the admin console."
+                                  data-confirm-title="Demote {{ display_name }}?"
+                                  data-confirm-accept="Demote"
+                              {% endif %}>
+                            <input type="hidden" name="_token" value="{{ csrf_token('user_' ~ role_action ~ '_' ~ user.id) }}">
+                            <button type="submit" class="btn btn--outline-dark">
+                                {{- include('admin/users/_icon_shield.html.twig') -}}
+                                {{ is_admin ? 'Demote to user' : 'Promote to administrator' }}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="card danger-zone">
+                <h2 class="danger-zone__title">Danger zone</h2>
+
+                {% if user.banned %}
+                    <div class="danger-zone__row ban-record">
+                        <span class="ban-record__icon" aria-hidden="true">{{ include('admin/users/_icon_ban.html.twig') }}</span>
+                        <div class="ban-record__body">
+                            <strong>Banned permanently</strong>
+                            <span class="text-muted">
+                                {% if user.bannedAt %}{{ user.bannedAt|date('M j, Y \\a\\t H:i') }}{% endif %}
+                                {% if user.bannedBy %} · by {{ user.bannedBy.name ?: user.bannedBy.userIdentifier }}{% endif %}
+                            </span>
+                            <blockquote class="ban-record__reason">{{ user.banReason }}</blockquote>
+                        </div>
+                    </div>
+                {% elseif is_self %}
+                    <div class="danger-zone__row">
+                        <div>
+                            <strong>Ban user permanently</strong>
+                            <p>You can't ban your own account.</p>
+                        </div>
+                        <button type="button" class="btn btn--danger" disabled>Ban permanently</button>
+                    </div>
+                {% else %}
+                    {% set ban_error = ban_error|default(null) %}
+                    <form method="post" action="{{ path('admin_user_ban', {id: user.id}) }}" class="danger-zone__row danger-zone__row--stacked form"
+                          data-confirm="{{ display_name }} won't be able to sign in again. A ban can't be undone."
+                          data-confirm-title="Ban {{ display_name }} permanently?"
+                          data-confirm-accept="Ban permanently">
+                        <div>
+                            <strong>Ban user permanently</strong>
+                            <p>The user can no longer sign in. Their questions and answers stay visible. <strong class="text-danger">A ban can't be undone.</strong></p>
+                        </div>
+
+                        <div class="field{% if ban_error %} field--invalid{% endif %}">
+                            <label for="ban_reason" class="required">Reason</label>
+                            <textarea id="ban_reason" name="reason" rows="3" required minlength="10"
+                                      aria-describedby="ban_reason_help"
+                                      placeholder="Explain why this user is being banned. The reason is kept in the account record.">{{ ban_reason|default('') }}</textarea>
+                            <p id="ban_reason_help" class="field__help">At least 10 characters.</p>
+                            {% if ban_error %}
+                                <ul class="field__errors"><li>{{ ban_error }}</li></ul>
+                            {% endif %}
+                        </div>
+
+                        <input type="hidden" name="_token" value="{{ csrf_token('user_ban_' ~ user.id) }}">
+
+                        <div class="danger-zone__actions">
+                            <button type="submit" class="btn btn--danger">Ban permanently</button>
+                        </div>
+                    </form>
+                {% endif %}
+
+                <div class="danger-zone__row">
+                    <div>
+                        <strong>Delete user</strong>
+                        <p>Removes the account permanently. This can't be undone.</p>
+                    </div>
+
+                    {% if is_self %}
+                        <button type="button" class="btn btn--danger" disabled>Delete user</button>
+                    {% else %}
+                        <form method="post" action="{{ path('admin_user_delete', {id: user.id}) }}"
+                              data-confirm="The account is removed permanently. This can't be undone."
+                              data-confirm-title="Delete {{ display_name }}?"
+                              data-confirm-accept="Delete user">
+                            <input type="hidden" name="_token" value="{{ csrf_token('user_delete_' ~ user.id) }}">
+                            <button type="submit" class="btn btn--danger">Delete user</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+
+        <aside class="admin__aside">
+            <section class="card panel">
+                <h2 class="panel__title panel__title--sm">Account</h2>
+                <dl class="info-list">
+                    <dt>User ID</dt><dd>{{ user.id }}</dd>
+                    <dt>Joined</dt><dd>{{ user.createdAt|date('M j, Y') }}</dd>
+                    {# Questions / Answers / Accepted counts can be added here once those features exist. #}
+                </dl>
+            </section>
+
+            {% if is_self %}
+                <section class="note">
+                    <h2 class="note__title">Good to know</h2>
+                    <p>You can't change your own role, ban or delete your own account. Ask another administrator.</p>
+                </section>
+            {% endif %}
+        </aside>
+    </div>
+
+    {{ include('admin/_confirm_dialog.html.twig') }}
+{% endblock %}

@@ -15,6 +15,7 @@ use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
+use App\Domain\Shared\Exception\EntityNotFound;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
@@ -53,5 +54,17 @@ final readonly class DoctrineUserRepository implements UserRepository
     public function findById(UserId $userId): ?User
     {
         return $this->entityManager->getRepository(User::class)->findOneBy(['userId' => $userId]);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function withUserId(UserId $userId): User
+    {
+        $user = $this->entityManager->getRepository(User::class)->findOneBy(['userId' => $userId]);
+        if ($user instanceof User) {
+            return $user;
+        }
+        throw new EntityNotFound('user', (string) $userId);
     }
 }

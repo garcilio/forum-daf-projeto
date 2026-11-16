@@ -11,6 +11,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity;
 
+use App\Domain\Identity\Event\UserDemoted;
+use App\Domain\Identity\Event\UserDetailsUpdated;
+use App\Domain\Identity\Event\UserPasswordChanged;
+use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
 use App\Domain\Identity\Exception\InvalidUserName;
 use App\Domain\Identity\User\Email;
@@ -33,6 +37,9 @@ class User implements EventGenerator
 
     /** Matches the length of the "name" column. */
     public const int NAME_MAX_LENGTH = 255;
+
+    #[ORM\Column(name: 'admin', type: 'boolean', options: ['default' => false])]
+    private bool $admin = false;
 
     /**
      * Creates a user instance.
@@ -74,18 +81,82 @@ class User implements EventGenerator
      */
     public static function register(string $name, Email $email, HashedPassword $password): User
     {
-        if (trim($name) === '') {
-            throw InvalidUserName::blank();
-        }
-
-        if (mb_strlen($name) > self::NAME_MAX_LENGTH) {
-            throw InvalidUserName::tooLong();
-        }
+        self::assertValidName($name);
 
         $user = new self(UserId::generate(), $name, $email, $password);
         $user->recordThat(new UserRegistered($user->userId, $name, $email));
 
         return $user;
+    }
+
+    /**
+     * Updates the user's name and email address.
+     *
+     * @param string $name The new display name.
+     * @param Email $email The new email address.
+     *
+     * @return User The updated user.
+     *
+     * @throws InvalidUserName If the name is blank or longer than {@see NAME_MAX_LENGTH} characters.
+     */
+    public function updateDetails(string $name, Email $email): User
+    {
+        self::assertValidName($name);
+
+        $this->name = $name;
+        $this->email = $email;
+        $this->recordThat(new UserDetailsUpdated($this->userId, $name, $email));
+        return $this;
+    }
+
+    /**
+     * Replaces the user's password.
+     *
+     * @param HashedPassword $password The new, already hashed, password.
+     *
+     * @return User The user with the new password.
+     */
+    public function changePassword(HashedPassword $password): User
+    {
+        $this->password = $password;
+        $this->recordThat(new UserPasswordChanged($this->userId));
+        return $this;
+    }
+
+    /**
+     * Promotes the user to an admin.
+     *
+     * Nothing happens, and no event is recorded, when the user already is an admin.
+     *
+     * @return User The promoted user.
+     */
+    public function promote(): User
+    {
+        if ($this->isAdmin()) {
+            return $this;
+        }
+
+        $this->admin = true;
+        $this->recordThat(new UserPromoted($this->userId));
+        return $this;
+    }
+
+    /**
+     * Demotes the user from an admin.
+     *
+     * Nothing happens, and no event is recorded, when the user is not an admin.
+     *
+     * @return User The demoted user.
+     */
+    public function demote(): User
+    {
+        if (!$this->isAdmin()) {
+            return $this;
+        }
+
+        $this->admin = false;
+        $this->recordThat(new UserDemoted($this->userId));
+        return $this;
     }
 
     /**
@@ -126,5 +197,33 @@ class User implements EventGenerator
     public function password(): HashedPassword
     {
         return $this->password;
+    }
+
+    /**
+     * Returns whether the user is an admin.
+     *
+     * @return bool Whether the user is an admin.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->admin;
+    }
+
+    /**
+     * Makes sure the given name can be used as a display name.
+     *
+     * @param string $name The name to check.
+     *
+     * @throws InvalidUserName If the name is blank or longer than {@see NAME_MAX_LENGTH} characters.
+     */
+    private static function assertValidName(string $name): void
+    {
+        if (trim($name) === '') {
+            throw InvalidUserName::blank();
+        }
+
+        if (mb_strlen($name) > self::NAME_MAX_LENGTH) {
+            throw InvalidUserName::tooLong();
+        }
     }
 }

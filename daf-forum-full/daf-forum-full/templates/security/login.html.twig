@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Sign in — DAF Forum{% endblock %}
+
+{% block body_class %}page-auth{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block body %}
+    <div class="auth">
+        <section class="auth__aside">
+            <a href="{{ path('app_home') }}" class="brand">
+                {{ include('partials/_logo.html.twig') }}
+                <span class="brand__name">DAF Forum</span>
+            </a>
+
+            <div class="auth__pitch">
+                <h1 class="auth__headline">Welcome back.</h1>
+                <p>Sign in to ask questions, answer others and vote on the best solutions.</p>
+            </div>
+
+            <ul class="checklist">
+                <li>Vote answers up or down</li>
+                <li>Browse questions by tag</li>
+                <li>Keep track of your questions and answers</li>
+            </ul>
+        </section>
+
+        <section class="auth__main">
+            <div class="card auth__card">
+                <header>
+                    <h2 class="auth__title">Sign in</h2>
+                    <p class="text-muted">Use the email and password you registered with.</p>
+                </header>
+
+                {% if app.user %}
+                    <div class="flash">
+                        You are signed in as <strong>{{ app.user.userIdentifier }}</strong>.
+                        <a href="{{ path('app_logout') }}">Sign out</a>
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{{ path('app_login') }}" class="form" novalidate>
+                    {% if error %}
+                        <ul class="field__errors" role="alert">
+                            <li>{{ error.messageKey|trans(error.messageData, 'security') }}</li>
+                        </ul>
+                    {% endif %}
+
+                    <div class="field{% if error %} field--invalid{% endif %}">
+                        <label for="username" class="required">Email</label>
+                        <input type="email" id="username" name="_username" value="{{ last_username }}"
+                               autocomplete="email" placeholder="you@example.com" required autofocus>
+                    </div>
+
+                    <div class="field{% if error %} field--invalid{% endif %}">
+                        <label for="password" class="required">Password</label>
+                        <input type="password" id="password" name="_password"
+                               autocomplete="current-password" required>
+                    </div>
+
+                    <div class="field field--checkbox">
+                        <div class="field__inline">
+                            <input type="checkbox" id="remember_me" name="_remember_me">
+                            <label for="remember_me">Keep me signed in</label>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                    <button type="submit" class="btn btn--primary btn--block btn--lg">Sign in</button>
+                </form>
+
+                <p class="auth__switch">
+                    New to DAF Forum? <a href="{{ path('app_register') }}">Create an account</a>
+                </p>
+
+                <a href="{{ path('app_home') }}" class="auth__back">← Back to home</a>
+            </div>
+        </section>
+    </div>
+{% endblock %}

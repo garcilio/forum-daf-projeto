@@ -20,11 +20,9 @@ final readonly class GetUserQuery
 {
     /**
      * @param string $userId The identifier of the user to show.
-     * @param bool $withEmail Whether the caller may see the email address.
      */
     public function __construct(
         public string $userId,
-        public bool $withEmail = false,
     ) {
     }
 }

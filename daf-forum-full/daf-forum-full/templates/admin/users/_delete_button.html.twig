@@ -1,0 +1,23 @@
+{#
+    Delete action for one user row.
+    Params: user, is_self (bool). An administrator can't delete their own account.
+#}
+{% set display_name = user.name ?: user.userIdentifier %}
+
+<div class="row-actions">
+    {% if is_self %}
+        <button type="button" class="icon-btn icon-btn--danger" disabled title="You can't delete yourself" aria-label="Delete">
+            {{- include('admin/users/_icon_trash.html.twig') -}}
+        </button>
+    {% else %}
+        <form method="post" action="{{ path('admin_user_delete', {id: user.id}) }}" class="inline-form"
+              data-confirm="The account is removed permanently. This can't be undone."
+              data-confirm-title="Delete {{ display_name }}?"
+              data-confirm-accept="Delete user">
+            <input type="hidden" name="_token" value="{{ csrf_token('user_delete_' ~ user.id) }}">
+            <button type="submit" class="icon-btn icon-btn--danger" title="Delete" aria-label="Delete {{ display_name }}">
+                {{- include('admin/users/_icon_trash.html.twig') -}}
+            </button>
+        </form>
+    {% endif %}
+</div>

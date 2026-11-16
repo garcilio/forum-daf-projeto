@@ -43,6 +43,10 @@ when@test:
         App\Infrastructure\Http\OAuth\ApiUserProvider:
             autowire: true
             public: true
-        App\Application\Identity\GetUser\GetUserHandler:
+        App\Application\Identity\GetUser\GetUser:
+            autowire: true
+            public: true
+        # Public so functional tests can serve the list of users against a test double of the reader.
+        App\Application\Identity\ListUsers\ListUsers:
             autowire: true
             public: true

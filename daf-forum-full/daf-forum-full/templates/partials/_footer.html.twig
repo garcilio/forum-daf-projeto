@@ -1,0 +1,30 @@
+<footer class="site-footer">
+    <div class="container site-footer__inner">
+        <div class="site-footer__about">
+            <span class="site-footer__brand">DAF Forum</span>
+            <p>A questions &amp; answers community for developers. Academic project — Desenvolvimento de Aplicações com Frameworks.</p>
+        </div>
+        <nav class="site-footer__nav" aria-label="Footer">
+            <div class="site-footer__col">
+                <strong>You</strong>
+                {% if app.user %}
+                    <a href="{{ path('app_account') }}">My account</a>
+                    <a href="{{ path('app_logout') }}">Sign out</a>
+                {% else %}
+                    <a href="{{ path('app_login') }}">Sign in</a>
+                    <a href="{{ path('app_register') }}">Create account</a>
+                {% endif %}
+            </div>
+            {% if is_granted('ROLE_ADMIN') %}
+                <div class="site-footer__col">
+                    <strong>Admin</strong>
+                    <a href="{{ path('admin_user_index') }}">Users</a>
+                </div>
+            {% endif %}
+            {# Browse (Recent questions, Tags) will be added here as features ship. #}
+        </nav>
+    </div>
+    <div class="container site-footer__bottom">
+        &copy; {{ 'now'|date('Y') }} DAF Forum
+    </div>
+</footer>

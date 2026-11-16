@@ -31,5 +31,14 @@ interface DomainEventDispatcher
      */
     public function dispatch(DomainEvent ...$events): void;
 
+    /**
+     * Dispatches all domain events produced by the given event generator.
+     *
+     * The generator is expected to provide the events that should be emitted for
+     * the completed operation. Dispatching errors are not suppressed and will
+     * propagate to the caller.
+     *
+     * @param EventGenerator $eventGenerator The source of domain events to dispatch.
+     */
     public function dispatchEventsFrom(EventGenerator $eventGenerator): void;
 }

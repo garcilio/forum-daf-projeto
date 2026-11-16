@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Infrastructure\Http\Api;
 
+use App\Application\Exception\SortNotAllowed;
 use App\Domain\Identity\Exception\UserNotFound;
 use App\Infrastructure\Http\Api\ApiErrorListener;
 use Mockery;
@@ -19,6 +20,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -26,6 +28,9 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
+use Symfony\Component\Validator\Exception\ValidationFailedException;
 use Throwable;
 
 arch('it is immutable')
@@ -141,3 +146,83 @@ it('leaves the other responses alone', function (Request $request, Response $res
     'a success' => [fn () => Request::create('/api/me'), fn () => new Response('ok', 200)],
     'a 401 elsewhere' => [fn () => Request::create('/login'), fn () => new Response('no', 401)],
 ]);
+
+it('answers the query parameters that are not valid, an error for each one, saying which', function () {
+    $violations = new ConstraintViolationList([
+        new ConstraintViolation('This value should be of type bool.', null, [], null, 'filter.admin', 'maybe'),
+        new ConstraintViolation('This value should be between 1 and 100.', null, [], null, 'page.size', 500),
+        new ConstraintViolation('This value is not valid.', null, [], null, 'filter', 'x'),
+    ]);
+    $error = new BadRequestHttpException('invalid', new ValidationFailedException(null, $violations));
+
+    $response = ($this->failure)($error, '/api/users');
+
+    expect($response->getStatusCode())->toBe(400)
+        ->and($response->headers->get('Content-Type'))->toBe('application/vnd.api+json')
+        ->and(($this->document)($response))->toBe([
+            'jsonapi' => ['version' => '1.1'],
+            'errors' => [
+                [
+                    'status' => '400',
+                    'title' => 'Bad Request',
+                    'detail' => 'This value should be of type bool.',
+                    'source' => ['parameter' => 'filter[admin]'],
+                ],
+                [
+                    'status' => '400',
+                    'title' => 'Bad Request',
+                    'detail' => 'This value should be between 1 and 100.',
+                    'source' => ['parameter' => 'page[size]'],
+                ],
+                [
+                    'status' => '400',
+                    'title' => 'Bad Request',
+                    'detail' => 'This value is not valid.',
+                    'source' => ['parameter' => 'filter'],
+                ],
+            ],
+        ]);
+});
+
+it('does not say a parameter when the violation is not of one', function () {
+    $violations = new ConstraintViolationList([
+        new ConstraintViolation('The query string is not valid.', null, [], null, '', null),
+    ]);
+    $error = new BadRequestHttpException('invalid', new ValidationFailedException(null, $violations));
+
+    $response = ($this->failure)($error, '/api/users');
+
+    expect(($this->document)($response)['errors'])->toBe([[
+        'status' => '400',
+        'title' => 'Bad Request',
+        'detail' => 'The query string is not valid.',
+    ]]);
+});
+
+it('answers a bad request that is not about validation without details', function () {
+    $response = ($this->failure)(new BadRequestHttpException('boom'), '/api/users');
+
+    expect($response->getStatusCode())->toBe(400)
+        ->and(($this->document)($response)['errors'])->toBe([['status' => '400', 'title' => 'Bad Request']]);
+});
+
+it('answers an application error about a query parameter with the parameter as its source', function () {
+    $response = ($this->failure)(SortNotAllowed::by('email'), '/api/users');
+
+    expect($response->getStatusCode())->toBe(400)
+        ->and($response->headers->get('Content-Type'))->toBe('application/vnd.api+json')
+        ->and(($this->document)($response)['errors'])->toBe([[
+            'status' => '400',
+            'title' => 'Bad Request',
+            'code' => 'sort_not_allowed',
+            'detail' => 'The list cannot be sorted by "email" for this caller.',
+            'source' => ['parameter' => 'sort'],
+            'meta' => ['field' => 'email'],
+        ]]);
+});
+
+it('keeps answering the source of the other application errors as a pointer', function () {
+    $response = ($this->failure)(UserNotFound::withIdentifier('abc', '/data/id'));
+
+    expect(($this->document)($response)['errors'][0]['source'])->toBe(['pointer' => '/data/id']);
+});
