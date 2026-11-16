@@ -29,8 +29,9 @@ trait AggregateIdentifierMethods
      *
      * @param string $value
      */
-    private function __construct(private readonly string $value)
+    public function __construct(private readonly string $value)
     {
+        self::validateUuidFormat($value);
     }
 
     /**
@@ -52,14 +53,23 @@ trait AggregateIdentifierMethods
      */
     public static function fromString(string $toString): static
     {
+        self::validateUuidFormat($toString);
+
+        return new static($toString);
+    }
+
+    /**
+     * @param string $toString
+     * @return void
+     */
+    private static function validateUuidFormat(string $toString): void
+    {
         if (!Uuid::isValid($toString)) {
             throw new InvalidAggregateIdentifier(
                 (new ReflectionClass(static::class))->getShortName(),
                 $toString,
             );
         }
-
-        return new static($toString);
     }
 
     /**

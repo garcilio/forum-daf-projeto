@@ -1,0 +1,48 @@
+<?php
+
+/**
+ * This file is part of forum-daf
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Persistence\Doctrine;
+
+use App\Domain\Forum\Question;
+use App\Domain\Forum\Question\QuestionId;
+use App\Domain\Forum\QuestionRepository;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+
+/**
+ * DoctrineQuestionRepository
+ *
+ * @package App\Infrastructure\Persistence\Doctrine
+ */
+#[AsAlias(QuestionRepository::class)]
+final readonly class DoctrineQuestionRepository implements QuestionRepository
+{
+
+    public function __construct(private EntityManagerInterface $entityManager)
+    {
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function add(Question $question): Question
+    {
+        $this->entityManager->persist($question);
+        return $question;
+    }
+
+    public function withQuestionId(QuestionId $questionId): Question
+    {
+        $question = $this->entityManager->find(Question::class, $questionId);
+        return $question;
+    }
+}

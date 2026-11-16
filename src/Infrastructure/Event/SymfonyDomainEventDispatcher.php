@@ -13,6 +13,7 @@ namespace App\Infrastructure\Event;
 
 use App\Application\DomainEventDispatcher;
 use App\Domain\Shared\Event\DomainEvent;
+use App\Domain\Shared\Event\EventGenerator;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 
@@ -43,5 +44,14 @@ final readonly class SymfonyDomainEventDispatcher implements DomainEventDispatch
             ]);
             $this->dispatcher->dispatch($event);
         }
+    }
+
+    /**
+     * Dispatches all domain events released by the given event generator.
+     *
+     * @param EventGenerator $eventGenerator Source that records and releases pending domain events.
+     */
+    public function dispatchEventsFrom(EventGenerator $eventGenerator) : void{
+        $this->dispatch(...$eventGenerator->releaseEvents());
     }
 }
