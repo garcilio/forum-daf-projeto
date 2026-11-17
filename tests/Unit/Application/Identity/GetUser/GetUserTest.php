@@ -16,6 +16,7 @@ use App\Application\Identity\GetUser\GetUserQuery;
 use App\Application\Identity\UserView;
 use App\Domain\Identity\Exception\UserNotFound;
 use App\Domain\Identity\User;
+use App\Domain\Identity\User\Banishment;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
@@ -36,6 +37,11 @@ beforeEach(function () {
     $this->user->shouldReceive('name')->andReturn('John Doe');
     $this->user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
     $this->user->shouldReceive('isAdmin')->andReturn(false);
+    $this->banned = false;
+    $this->user->shouldReceive('isBanned')->andReturnUsing(fn () => $this->banned);
+    $this->user->shouldReceive('banishment')->andReturnUsing(
+        fn () => $this->banned ? Banishment::withReason('Spamming the forum') : null,
+    );
 });
 
 afterEach(fn () => Mockery::close());
@@ -52,6 +58,19 @@ it('shows the user', function () {
         ->and($view->name)->toBe('John Doe')
         ->and((string) $view->email)->toBe('john.doe@example.com');
 });
+
+it('shows whether the user is banned', function (bool $banned) {
+    $this->banned = $banned;
+    $this->users->shouldReceive('findById')->once()->andReturn($this->user);
+
+    $view = ($this->getUser)(new GetUserQuery($this->userId->value()));
+
+    expect($view->banned)->toBe($banned)
+        ->and($view->banReason)->toBe($banned ? 'Spamming the forum' : null);
+})->with([
+    'banned' => [true],
+    'not banned' => [false],
+]);
 
 it('does not show a user that is not registered', function () {
     $this->users->shouldReceive('findById')->once()->andReturnNull();

@@ -33,6 +33,8 @@ beforeEach(function () {
         ->andReturn(Email::fromString('john.doe@example.com'));
     $this->user->shouldReceive('isAdmin')
         ->andReturn(false);
+    $this->user->shouldReceive('isBanned')
+        ->andReturn(false);
 
     $this->users->shouldReceive('findById')
         ->with($this->userId)

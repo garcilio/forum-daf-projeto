@@ -64,6 +64,7 @@ function editBrowser(
     $admin->shouldReceive('email')->andReturn(Email::fromString('me@example.com'));
     $admin->shouldReceive('password')->andReturn(HashedPassword::fromHash('hash'));
     $admin->shouldReceive('isAdmin')->andReturn(in_array('ROLE_ADMIN', $roles, true));
+    $admin->shouldReceive('isBanned')->andReturn(false);
 
     $targetId = $editMyself ? $me : UserId::generate();
     $target = $editMyself ? $admin : Mockery::mock(User::class);
@@ -72,6 +73,7 @@ function editBrowser(
         $target->shouldReceive('name')->andReturn('Alice');
         $target->shouldReceive('email')->andReturn(Email::fromString('alice@example.com'));
         $target->shouldReceive('isAdmin')->andReturn($targetIsAdmin);
+        $target->shouldReceive('isBanned')->andReturn(false);
     }
 
     $users = Mockery::mock(UserRepository::class);

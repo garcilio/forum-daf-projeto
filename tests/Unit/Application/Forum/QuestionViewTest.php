@@ -42,6 +42,7 @@ it('shows the question data', function () {
     $user->shouldReceive('name')->once()->andReturn('John Doe');
     $user->shouldReceive('email')->once()->andReturn($email);
     $user->shouldReceive('isAdmin')->once()->andReturn(false);
+    $user->shouldReceive('isBanned')->once()->andReturn(false);
 
     $question = Mockery::mock(Question::class);
     $question->shouldReceive('questionId')->once()->andReturn($questionId);
@@ -68,6 +69,7 @@ it('formats the creation date as W3C', function () {
     $user->shouldReceive('name')->andReturn('John Doe');
     $user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
     $user->shouldReceive('isAdmin')->andReturn(false);
+    $user->shouldReceive('isBanned')->andReturn(false);
 
     $question = Mockery::mock(Question::class);
     $question->shouldReceive('questionId')->andReturn(QuestionId::generate());
