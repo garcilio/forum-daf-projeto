@@ -51,13 +51,6 @@ final readonly class DoctrineUserReader implements UserReader
     {
         $request = $query->page;
 
-        // Nobody can be banned until banning exists, so there is nobody to find with
-        // banned=true; banned=false is every user and narrows nothing down.
-        // TODO: filter on the real thing when the ban is implemented (see the todo test).
-        if ($query->filter->banned === true) {
-            return new Page([], Pagination::of($request, 0));
-        }
-
         $total = (int) $this->matching($query)
             ->select('COUNT(u.userId)')
             ->getQuery()
@@ -70,7 +63,7 @@ final readonly class DoctrineUserReader implements UserReader
         }
 
         $builder = $this->matching($query)
-            ->select('u.userId AS userId', 'u.name AS name', 'u.email AS email', 'u.admin AS admin')
+            ->select('u.userId AS userId', 'u.name AS name', 'u.email AS email', 'u.admin AS admin', 'u.banned AS banned')
             ->setFirstResult($request->offset())
             ->setMaxResults($request->size);
         // The directions Doctrine takes are its own SortDirection, the global enum of PHP 8.6
@@ -84,12 +77,18 @@ final readonly class DoctrineUserReader implements UserReader
         // Users the sort cannot tell apart keep the same order, so a user is never on two pages.
         $builder->addOrderBy('u.userId', \SortDirection::Ascending);
 
-        /** @var list<array{userId: User\UserId, name: string, email: User\Email, admin: bool}> $rows */
+        /** @var list<array{userId: User\UserId, name: string, email: User\Email, admin: bool, banned: bool}> $rows */
         $rows = $builder->getQuery()->getArrayResult();
 
         return new Page(
             array_map(
-                static fn (array $row): UserView => new UserView($row['userId'], $row['name'], $row['email'], $row['admin']),
+                static fn (array $row): UserView => new UserView(
+                    $row['userId'],
+                    $row['name'],
+                    $row['email'],
+                    $row['admin'],
+                    $row['banned'],
+                ),
                 $rows,
             ),
             $pagination,
@@ -102,19 +101,18 @@ final readonly class DoctrineUserReader implements UserReader
     public function totals(): UserTotals
     {
         // One pass over the users. SUM is null when there are none, hence the COALESCE.
-        /** @var array{total: int|string, admins: int|string} $row */
+        /** @var array{total: int|string, admins: int|string, banned: int|string} $row */
         $row = $this->entityManager->createQueryBuilder()
             ->from(User::class, 'u')
             ->select(
                 'COUNT(u.userId) AS total',
                 'COALESCE(SUM(CASE WHEN u.admin = true THEN 1 ELSE 0 END), 0) AS admins',
+                'COALESCE(SUM(CASE WHEN u.banned = true THEN 1 ELSE 0 END), 0) AS banned',
             )
             ->getQuery()
             ->getSingleResult();
 
-        // Nobody can be banned until banning exists.
-        // TODO: count the banned with a SUM(CASE ...) like the admins when the ban is implemented.
-        return new UserTotals((int) $row['total'], (int) $row['admins'], 0);
+        return new UserTotals((int) $row['total'], (int) $row['admins'], (int) $row['banned']);
     }
 
     /**
@@ -157,6 +155,10 @@ final readonly class DoctrineUserReader implements UserReader
 
         if ($filter->admin !== null) {
             $builder->andWhere('u.admin = :admin')->setParameter('admin', $filter->admin, Types::BOOLEAN);
+        }
+
+        if ($filter->banned !== null) {
+            $builder->andWhere('u.banned = :banned')->setParameter('banned', $filter->banned, Types::BOOLEAN);
         }
 
         return $builder;

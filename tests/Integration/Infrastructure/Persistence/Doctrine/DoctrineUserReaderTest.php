@@ -52,17 +52,22 @@ beforeEach(function () {
     // The list shows every user there is: start from none (rolled back after the test).
     $connection->executeStatement('DELETE FROM users');
 
-    $register = function (string $name, string $email, bool $admin = false): void {
+    $register = function (string $name, string $email, bool $admin = false, bool $banned = false): void {
         $user = User::register($name, Email::fromString($email), HashedPassword::fromHash('$2y$04$hash'));
         if ($admin) {
             $user->promote();
         }
+        if ($banned) {
+            // After the promotion: a banned user cannot be promoted.
+            $user->ban('Spamming the forum');
+        }
         $this->entityManager->persist($user);
     };
     $register('carol', 'carol@work.org');
-    $register('Alice Admin', 'zed.alice@example.com', admin: true);
+    // An admin that is banned, to tell the two apart.
+    $register('Alice Admin', 'zed.alice@example.com', admin: true, banned: true);
     $register('bob the builder', 'bob@example.com');
-    $register('Dave 100%', 'dave@example.com');
+    $register('Dave 100%', 'dave@example.com', banned: true);
     $register('Eve_Snake', 'eve@example.com');
     $register('Twin', 'twin.one@example.com');
     $register('Twin', 'twin.two@example.com');
@@ -315,26 +320,60 @@ it('never shows a user on two pages, whatever the sort', function (SortDirection
         ->and(array_unique($ids))->toHaveCount(7);
 })->with([SortDirection::Ascending, SortDirection::Descending]);
 
-it('finds nobody banned, as nobody can be banned yet', function () {
+it('tells which of the users are banned', function () {
+    $page = $this->reader->search(new ListUsersQuery());
+    $banned = [];
+    foreach ($page as $view) {
+        $banned[$view->name] = $view->banned;
+    }
+
+    expect($banned)->toBe([
+        'Alice Admin' => true,
+        'bob the builder' => false,
+        'carol' => false,
+        'Dave 100%' => true,
+        'Eve_Snake' => false,
+        'Twin' => false,
+    ]);
+});
+
+it('finds the users that are banned', function () {
     $page = $this->reader->search(new ListUsersQuery(new UserFilter(banned: true)));
 
-    expect($page->items())->toBe([])
-        ->and($page->total())->toBe(0);
+    expect(readNames($page))->toBe(['Alice Admin', 'Dave 100%'])
+        ->and($page->total())->toBe(2);
 });
 
-it('does not narrow the users down with banned=false while nobody can be banned', function () {
+it('finds the users that are not banned, and leaves the banned ones out', function () {
     $page = $this->reader->search(new ListUsersQuery(new UserFilter(banned: false)));
 
-    expect($page->total())->toBe(7);
+    expect(readNames($page))->toBe(['bob the builder', 'carol', 'Eve_Snake', 'Twin', 'Twin'])
+        ->and($page->total())->toBe(5);
 });
 
-it('finds the users that are banned and leaves them out of banned=false')->todo();
+it('combines the banned with the other criteria', function () {
+    $admins = $this->reader->search(new ListUsersQuery(new UserFilter(admin: true, banned: true)));
+    $others = $this->reader->search(new ListUsersQuery(new UserFilter(text: 'dave', admin: false, banned: true)));
+    $nobody = $this->reader->search(new ListUsersQuery(new UserFilter(text: 'carol', banned: true)));
 
-it('counts every user and the admins among them', function () {
+    expect(readNames($admins))->toBe(['Alice Admin'])
+        ->and(readNames($others))->toBe(['Dave 100%'])
+        ->and($nobody->items())->toBe([]);
+});
+
+it('pages the banned users', function () {
+    $page = $this->reader->search(new ListUsersQuery(new UserFilter(banned: true), new PageRequest(2, 1)));
+
+    expect(readNames($page))->toBe(['Dave 100%'])
+        ->and($page->total())->toBe(2);
+});
+
+it('counts every user, and the admins and the banned among them', function () {
     $totals = $this->reader->totals();
 
     expect($totals->total)->toBe(7)
-        ->and($totals->admins)->toBe(1);
+        ->and($totals->admins)->toBe(1)
+        ->and($totals->banned)->toBe(2);
 });
 
 it('counts the totals whatever the filters of a list, as they do not apply', function () {
@@ -343,8 +382,14 @@ it('counts the totals whatever the filters of a list, as they do not apply', fun
     expect($this->reader->totals()->total)->toBe(7);
 });
 
-it('counts nobody banned, as nobody can be banned yet', function () {
-    expect($this->reader->totals()->banned)->toBe(0);
+it('counts a user that is both an admin and banned in both', function () {
+    $this->entityManager->getConnection()->executeStatement('DELETE FROM users WHERE name <> ?', ['Alice Admin']);
+
+    $totals = $this->reader->totals();
+
+    expect($totals->total)->toBe(1)
+        ->and($totals->admins)->toBe(1)
+        ->and($totals->banned)->toBe(1);
 });
 
 it('counts no users at all as zeros, not as nulls', function () {
