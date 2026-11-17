@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Infrastructure\Http\Admin;
 
+use App\Domain\Identity\Exception\BannedUserCannotBePromoted;
 use App\Domain\Identity\User\UserId;
 use Mockery;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -82,6 +83,20 @@ it('does not let an admin change their own role', function () {
     $browser->request('POST', '/admin/users/' . $id->value() . '/demote', ['_token' => $token]);
 
     expect($browser->getResponse()->getStatusCode())->toBe(403);
+});
+
+it('does not promote a banned user and says why on the edit page', function () {
+    $browser = static::createClient();
+    [$id, $target] = editBrowser($browser, ['ROLE_ADMIN']);
+    $target->shouldReceive('promote')->once()->andThrow(BannedUserCannotBePromoted::withIdentifier($id->value()));
+
+    // The page does not offer the promotion of a banned user, but it is not the security boundary.
+    $token = csrfToken($browser, 'user_promote_' . $id->value());
+    $browser->request('POST', '/admin/users/' . $id->value() . '/promote', ['_token' => $token]);
+
+    expect($browser->getResponse()->isRedirect('/admin/users/' . $id->value() . '/edit'))->toBeTrue()
+        ->and($browser->followRedirect()->filter('.flash--error')->text())
+        ->toContain('is banned and cannot be promoted.');
 });
 
 it('refuses a request with a token that is not valid', function (string $action) {
