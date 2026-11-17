@@ -158,3 +158,17 @@ it('does not serve the user of a revoked token', function () {
 
     expect($browser->getResponse()->getStatusCode())->toBe(401);
 });
+
+it('stops serving the access token of a user that is banned after it was issued', function () {
+    $account = (object) ['banned' => false];
+    [$browser] = apiBrowser(static::createClient(), account: $account);
+    $token = apiAccessToken($browser, 'profile');
+
+    apiGet($browser, '/api/me', $token);
+    expect($browser->getResponse()->getStatusCode())->toBe(200);
+
+    $account->banned = true;
+    apiGet($browser, '/api/me', $token);
+
+    expect($browser->getResponse()->getStatusCode())->toBe(401);
+});

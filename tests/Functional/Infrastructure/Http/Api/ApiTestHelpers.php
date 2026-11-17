@@ -13,6 +13,7 @@ namespace App\Tests\Functional\Infrastructure\Http\Api;
 
 use App\Application\Identity\GetUser\GetUser;
 use App\Domain\Identity\User;
+use App\Domain\Identity\User\Banishment;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\HashedPassword;
 use App\Domain\Identity\User\UserId;
@@ -43,11 +44,15 @@ const API_VERIFIER = 'a-code-verifier-with-more-than-forty-three-characters-in-i
  * "forum-spa" application may ask for the profile, email and forum:read scopes.
  *
  * @param bool $admin Whether the user is an admin.
+ * @param object{banned: bool}|null $account Whether the user is banned, read every time it is asked, so a
+ *                                           test can ban the user after the access token was issued.
  *
  * @return array{KernelBrowser, string} The browser and the user's identifier.
  */
-function apiBrowser(KernelBrowser $browser, bool $admin = false): array
+function apiBrowser(KernelBrowser $browser, bool $admin = false, ?object $account = null): array
 {
+    $account ??= (object) ['banned' => false];
+
     // Keep the container (and the doubles set in it) across the requests of the test.
     $browser->disableReboot();
 
@@ -60,7 +65,10 @@ function apiBrowser(KernelBrowser $browser, bool $admin = false): array
         HashedPassword::fromHash(password_hash(API_PASSWORD, PASSWORD_BCRYPT, ['cost' => 4])),
     );
     $user->shouldReceive('isAdmin')->andReturn($admin);
-    $user->shouldReceive('isBanned')->andReturn(false);
+    $user->shouldReceive('isBanned')->andReturnUsing(fn () => $account->banned);
+    $user->shouldReceive('banishment')->andReturnUsing(
+        fn () => $account->banned ? Banishment::withReason('Spamming the forum') : null,
+    );
     $users = Mockery::mock(UserRepository::class);
     $users->shouldReceive('findByEmail')->andReturnUsing(
         fn (Email $email) => $email->value() === API_EMAIL ? $user : null,

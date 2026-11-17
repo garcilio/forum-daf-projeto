@@ -22,7 +22,8 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 /**
  * SecurityUserProvider
  *
- * Loads the users that sign in from the domain's UserRepository.
+ * Loads the users that sign in from the domain's UserRepository. A user that is banned is loaded
+ * when it signs in, so it can be told why it is refused, but is not refreshed: it is signed out.
  *
  * @implements UserProviderInterface<SecurityUser>
  *
@@ -65,7 +66,14 @@ final readonly class SecurityUserProvider implements UserProviderInterface
             throw new UnsupportedUserException(sprintf('Instances of "%s" are not supported.', $user::class));
         }
 
-        return $this->loadUserByIdentifier($user->getUserIdentifier());
+        $refreshed = $this->loadUserByIdentifier($user->getUserIdentifier());
+
+        // The session of a user that was banned ends: it is as if the user was not found.
+        if ($refreshed->isBanned()) {
+            throw new UserNotFoundException();
+        }
+
+        return $refreshed;
     }
 
     /**

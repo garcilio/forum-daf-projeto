@@ -20,8 +20,8 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * What the security system knows about a signed in user. The domain's User does not
  * implement the framework's interfaces, so this adapter carries just what authentication
- * needs: the identifier (the email address), the display name, the password hash and the
- * roles.
+ * needs: the identifier (the email address), the display name, the password hash, the
+ * roles and whether the user is banned.
  *
  * @package App\Infrastructure\Security
  */
@@ -33,6 +33,7 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
      * @param string $email The email address, which is also the security identifier.
      * @param string $password The password hash.
      * @param list<string> $roles The roles of the user.
+     * @param bool $banned Whether the user is banned, and so not allowed to sign in.
      */
     public function __construct(
         private string $userId,
@@ -40,13 +41,15 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
         private string $email,
         private string $password,
         private array $roles = ['ROLE_USER'],
+        private bool $banned = false,
     ) {
     }
 
     /**
      * Creates the security user that represents a domain user.
      *
-     * An admin of the domain gets the ROLE_ADMIN role.
+     * An admin of the domain gets the ROLE_ADMIN role. A user that is banned is still loaded, so
+     * the sign in can tell why it is refused.
      *
      * @param User $user The domain user.
      *
@@ -60,6 +63,7 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
             $user->email()->value(),
             $user->password()->value(),
             $user->isAdmin() ? ['ROLE_ADMIN'] : ['ROLE_USER'],
+            $user->isBanned(),
         );
     }
 
@@ -81,6 +85,16 @@ final readonly class SecurityUser implements UserInterface, PasswordAuthenticate
     public function name(): string
     {
         return $this->name;
+    }
+
+    /**
+     * Tells whether the user is banned.
+     *
+     * @return bool Whether the user is banned.
+     */
+    public function isBanned(): bool
+    {
+        return $this->banned;
     }
 
     /**
