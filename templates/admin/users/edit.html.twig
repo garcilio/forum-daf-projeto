@@ -1,25 +1,31 @@
 {#
-    Admin — edit the details of one user (ROLE_ADMIN only).
+    Admin — edit one user (ROLE_ADMIN only).
 
     Contract (provided by the controller):
-      user   UserView: id, name, email, admin, banned
-      form   UserDetailsFormType view with `name` and `email` fields
+      user        UserView: id, name, email, admin, banned, banReason, bannedAt
+      form        UserDetailsFormType view with `name` and `email` fields
+      ban_error   (optional) what is wrong with the reason of the ban, or null
+      ban_reason  (optional) the reason that was typed, to fill the textarea again after an error
 
     Routes used:
       admin_user_index   GET
       admin_user_edit    GET/POST   /admin/users/{id}/edit
       admin_user_promote POST       token id: 'user_promote_' ~ id
       admin_user_demote  POST       token id: 'user_demote_' ~ id
+      admin_user_ban     POST       token id: 'user_ban_' ~ id   field: reason (at least 10 characters)
 
-    An admin can't change their own role. A banned user can't be promoted.
+    An admin can't change their own role or ban themselves. A banned user can't be promoted.
+    A ban is permanent: there is no unban.
 
-    TODO: the ban and delete actions of the design, and the "Joined" date (the users
-    have no creation date yet), are left out until they exist.
+    TODO: the delete action of the design, and the "Joined" date (the users have no creation
+    date yet), are left out until they exist.
 #}
 {% extends 'base.html.twig' %}
 
 {% set display_name = user.name ?: user.email.value %}
 {% set is_self = app.user and app.user.userId == user.id.value %}
+{% set ban_error = ban_error|default(null) %}
+{% set ban_reason = ban_reason|default('') %}
 
 {% block title %}Edit {{ display_name }} — DAF Forum{% endblock %}
 
@@ -96,6 +102,58 @@
                     {% endif %}
                 </div>
             </section>
+
+            <section class="card danger-zone">
+                <h2 class="danger-zone__title">Danger zone</h2>
+
+                {% if user.banned %}
+                    <div class="danger-zone__row ban-record">
+                        <span class="ban-record__icon" aria-hidden="true">{{ include('admin/users/_icon_ban.html.twig') }}</span>
+                        <div class="ban-record__body">
+                            <strong>Banned permanently</strong>
+                            <span class="text-muted">
+                                {% if user.bannedAt %}{{ user.bannedAt|date('M j, Y \\a\\t H:i') }}{% endif %}
+                            </span>
+                            <blockquote class="ban-record__reason">{{ user.banReason }}</blockquote>
+                        </div>
+                    </div>
+                {% elseif is_self %}
+                    <div class="danger-zone__row">
+                        <div>
+                            <strong>Ban user permanently</strong>
+                            <p>You can't ban your own account.</p>
+                        </div>
+                        <button type="button" class="btn btn--danger" disabled>Ban permanently</button>
+                    </div>
+                {% else %}
+                    <form method="post" action="{{ path('admin_user_ban', {id: user.id.value}) }}" class="danger-zone__row danger-zone__row--stacked form"
+                          data-confirm="{{ display_name }} won't be able to sign in again. A ban can't be undone."
+                          data-confirm-title="Ban {{ display_name }} permanently?"
+                          data-confirm-accept="Ban permanently">
+                        <div>
+                            <strong>Ban user permanently</strong>
+                            <p>The user can no longer sign in. Their questions and answers stay visible. <strong class="text-danger">A ban can't be undone.</strong></p>
+                        </div>
+
+                        <div class="field{% if ban_error %} field--invalid{% endif %}">
+                            <label for="ban_reason" class="required">Reason</label>
+                            <textarea id="ban_reason" name="reason" rows="3" required minlength="10" maxlength="255"
+                                      aria-describedby="ban_reason_help"
+                                      placeholder="Explain why this user is being banned. The reason is kept in the account record.">{{ ban_reason }}</textarea>
+                            <p id="ban_reason_help" class="field__help">At least 10 characters.</p>
+                            {% if ban_error %}
+                                <ul class="field__errors"><li>{{ ban_error }}</li></ul>
+                            {% endif %}
+                        </div>
+
+                        <input type="hidden" name="_token" value="{{ csrf_token('user_ban_' ~ user.id.value) }}">
+
+                        <div class="danger-zone__actions">
+                            <button type="submit" class="btn btn--danger">Ban permanently</button>
+                        </div>
+                    </form>
+                {% endif %}
+            </section>
         </div>
 
         <aside class="admin__aside">
@@ -109,9 +167,11 @@
             {% if is_self %}
                 <section class="note">
                     <h2 class="note__title">Good to know</h2>
-                    <p>You can't change your own role. Ask another administrator.</p>
+                    <p>You can't change your own role or ban your own account. Ask another administrator.</p>
                 </section>
             {% endif %}
         </aside>
     </div>
+
+    {{ include('admin/_confirm_dialog.html.twig') }}
 {% endblock %}

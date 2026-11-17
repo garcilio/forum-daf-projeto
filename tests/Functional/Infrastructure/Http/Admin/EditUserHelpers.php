@@ -13,12 +13,14 @@ namespace App\Tests\Functional\Infrastructure\Http\Admin;
 
 use App\Application\DomainEventDispatcher;
 use App\Application\Exception\UniqueConstraintViolation;
+use App\Application\Identity\BanUser\BanUserHandler;
 use App\Application\Identity\GetUser\GetUser;
 use App\Application\Identity\UpdateUserDetails\UpdateUserDetailsHandler;
 use App\Application\Identity\UserPromotion\DemoteUserHandler;
 use App\Application\Identity\UserPromotion\PromoteUserHandler;
 use App\Application\Transaction;
 use App\Domain\Identity\User;
+use App\Domain\Identity\User\Banishment;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\HashedPassword;
 use App\Domain\Identity\User\UserId;
@@ -26,6 +28,7 @@ use App\Domain\Identity\UserRepository;
 use App\Domain\Shared\Exception\EntityNotFound;
 use App\Infrastructure\Security\SecurityUser;
 use App\Infrastructure\Security\SecurityUserProvider;
+use DateTimeImmutable;
 use Mockery;
 use Mockery\MockInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -42,6 +45,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
  * @param list<string> $roles
  * @param bool $targetIsAdmin Whether the user to edit is an admin.
  * @param bool $editMyself Whether the user to edit is the one signed in.
+ * @param bool $targetIsBanned Whether the user to edit is banned, since 12 November 2026.
+ * @param string $banReason Why the user to edit is banned, when it is.
  *
  * @return array{UserId, User&MockInterface, UserRepository&MockInterface}
  */
@@ -51,6 +56,8 @@ function editBrowser(
     ?UniqueConstraintViolation $violation = null,
     bool $targetIsAdmin = false,
     bool $editMyself = false,
+    bool $targetIsBanned = false,
+    string $banReason = 'Spamming the forum',
 ): array
 {
     $browser->disableReboot();
@@ -73,7 +80,11 @@ function editBrowser(
         $target->shouldReceive('name')->andReturn('Alice');
         $target->shouldReceive('email')->andReturn(Email::fromString('alice@example.com'));
         $target->shouldReceive('isAdmin')->andReturn($targetIsAdmin);
-        $target->shouldReceive('isBanned')->andReturn(false);
+        $target->shouldReceive('isBanned')->andReturn($targetIsBanned);
+        $target->shouldReceive('banishment')->andReturn($targetIsBanned ? Banishment::withReason(
+            $banReason,
+            new DateTimeImmutable('2026-11-12T13:19:33+00:00'),
+        ) : null);
     }
 
     $users = Mockery::mock(UserRepository::class);
@@ -105,6 +116,7 @@ function editBrowser(
     $container->set(UpdateUserDetailsHandler::class, new UpdateUserDetailsHandler($users, $transaction, $dispatcher));
     $container->set(PromoteUserHandler::class, new PromoteUserHandler($users, $transaction, $dispatcher));
     $container->set(DemoteUserHandler::class, new DemoteUserHandler($users, $transaction, $dispatcher));
+    $container->set(BanUserHandler::class, new BanUserHandler($users, $transaction, $dispatcher));
 
     return [$targetId, $target, $users];
 }
