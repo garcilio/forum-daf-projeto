@@ -56,7 +56,7 @@ it('keeps the password hash out of the serialized form', function () {
 /**
  * A mock of a domain user.
  */
-function domainUser(UserId $userId, bool $admin): User
+function domainUser(UserId $userId, bool $admin, bool $banned = false): User
 {
     $user = Mockery::mock(User::class);
     $user->shouldReceive('userId')->andReturn($userId);
@@ -64,6 +64,7 @@ function domainUser(UserId $userId, bool $admin): User
     $user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
     $user->shouldReceive('password')->andReturn(HashedPassword::fromHash('$2y$04$hash'));
     $user->shouldReceive('isAdmin')->andReturn($admin);
+    $user->shouldReceive('isBanned')->andReturn($banned);
 
     return $user;
 }
@@ -90,4 +91,20 @@ it('is not an admin when the domain user is not an admin', function () {
     $securityUser = SecurityUser::fromUser(domainUser(UserId::generate(), admin: false));
 
     expect($securityUser->getRoles())->not->toContain('ROLE_ADMIN');
+});
+
+it('is not banned unless it is told so', function () {
+    expect($this->user->isBanned())->toBeFalse()
+        ->and((new SecurityUser('id', 'A', 'a@b.pt', 'hash', banned: true))->isBanned())->toBeTrue();
+});
+
+it('is banned when the domain user is banned', function () {
+    expect(SecurityUser::fromUser(domainUser(UserId::generate(), admin: false, banned: true))->isBanned())->toBeTrue()
+        ->and(SecurityUser::fromUser(domainUser(UserId::generate(), admin: false, banned: false))->isBanned())->toBeFalse();
+});
+
+it('is still banned after the session stores it', function () {
+    $banned = new SecurityUser('id', 'A', 'a@b.pt', 'hash', banned: true);
+
+    expect(unserialize(serialize($banned))->isBanned())->toBeTrue();
 });

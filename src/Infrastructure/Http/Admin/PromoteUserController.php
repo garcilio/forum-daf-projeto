@@ -13,6 +13,7 @@ namespace App\Infrastructure\Http\Admin;
 
 use App\Application\Identity\UserPromotion\PromoteUserCommand;
 use App\Application\Identity\UserPromotion\PromoteUserHandler;
+use App\Domain\Identity\Exception\BannedUserCannotBePromoted;
 use App\Domain\Identity\User\UserId;
 use App\Domain\Shared\Exception\EntityNotFound;
 use App\Domain\Shared\Exception\InvalidAggregateIdentifier;
@@ -28,7 +29,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * PromoteUserController
  *
  * The action of the edit page of a user where an admin promotes the user. An admin can not
- * change their own role.
+ * change their own role, and a banned user can not be promoted.
  *
  * @package App\Infrastructure\Http\Admin
  */
@@ -69,6 +70,10 @@ final class PromoteUserController extends AbstractController
             ($this->promoteUser)(new PromoteUserCommand($userId));
         } catch (EntityNotFound $notFound) {
             throw $this->createNotFoundException($notFound->details(), $notFound);
+        } catch (BannedUserCannotBePromoted $banned) {
+            $this->addFlash('error', $banned->details());
+
+            return $this->redirectToRoute('admin_user_edit', ['id' => $userId->value()]);
         }
 
         $this->addFlash('success', 'The user was promoted.');

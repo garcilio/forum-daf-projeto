@@ -9,6 +9,11 @@ services:
           - WEBROOT=public
           - USE_XDEBUG=yes
           - XDEBUG_MODE=develop,debug,coverage
+          # The project is mounted at /var/www/app, but on the host it lives somewhere else, and the compiled
+          # container remembers the absolute paths of the files it was built from. A cache shared by both
+          # (var/cache) is stale for the other side after each switch: the tests print a filemtime() warning
+          # and the container is rebuilt. A cache of its own keeps the two apart (the logs stay shared).
+          - APP_CACHE_DIR=/var/www/app/var/cache-docker
           # Inside the container the database is reached through its service name, not 127.0.0.1
           - DATABASE_URL=postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=utf8
       depends_on:

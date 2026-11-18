@@ -41,6 +41,8 @@ beforeEach(function () {
     $this->user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
     $this->user->shouldReceive('password')->andReturn(HashedPassword::fromHash('$2y$04$hash'));
     $this->user->shouldReceive('isAdmin')->andReturn(false);
+    $this->banned = false;
+    $this->user->shouldReceive('isBanned')->andReturnUsing(fn () => $this->banned);
 });
 
 afterEach(fn () => Mockery::close());
@@ -87,6 +89,21 @@ it('refreshes a user by its id', function () {
     $current = SecurityUser::fromUser($this->user);
 
     expect($this->provider->refreshUser($current)->userId())->toBe($this->userId->value());
+});
+
+it('loads a banned user too, so the firewall of the API can refuse its token', function () {
+    $this->banned = true;
+    $this->users->shouldReceive('findById')->once()->andReturn($this->user);
+
+    expect($this->provider->loadUserByIdentifier($this->userId->value())->isBanned())->toBeTrue();
+});
+
+it('does not refresh a banned user: the session of the web, which tries every provider, must end', function () {
+    $this->banned = true;
+    $this->users->shouldReceive('findById')->once()->andReturn($this->user);
+    $current = new SecurityUser($this->userId->value(), 'John Doe', 'john.doe@example.com', '$2y$04$hash');
+
+    expect(fn () => $this->provider->refreshUser($current))->toThrow(UserNotFoundException::class);
 });
 
 it('does not refresh users it did not load', function () {

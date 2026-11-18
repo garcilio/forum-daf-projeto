@@ -56,6 +56,7 @@ function adminBrowser(KernelBrowser $browser, array $roles, array $views = [], a
     $user->shouldReceive('email')->andReturn(Email::fromString('me@example.com'));
     $user->shouldReceive('password')->andReturn(HashedPassword::fromHash('hash'));
     $user->shouldReceive('isAdmin')->andReturn(in_array('ROLE_ADMIN', $roles, true));
+    $user->shouldReceive('isBanned')->andReturn(false);
     $users = Mockery::mock(UserRepository::class);
     $users->shouldReceive('findById')->andReturn($user);
     $users->shouldReceive('findByEmail')->andReturn($user);

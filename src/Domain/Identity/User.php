@@ -11,12 +11,16 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity;
 
+use App\Domain\Identity\Event\UserBanned;
 use App\Domain\Identity\Event\UserDemoted;
 use App\Domain\Identity\Event\UserDetailsUpdated;
 use App\Domain\Identity\Event\UserPasswordChanged;
 use App\Domain\Identity\Event\UserPromoted;
 use App\Domain\Identity\Event\UserRegistered;
+use App\Domain\Identity\Exception\BannedUserCannotBePromoted;
+use App\Domain\Identity\Exception\InvalidBanReason;
 use App\Domain\Identity\Exception\InvalidUserName;
+use App\Domain\Identity\User\Banishment;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\HashedPassword;
 use App\Domain\Identity\User\UserId;
@@ -40,6 +44,12 @@ class User implements EventGenerator
 
     #[ORM\Column(name: 'admin', type: 'boolean', options: ['default' => false])]
     private bool $admin = false;
+
+    #[ORM\Embedded(class: Banishment::class, columnPrefix: false)]
+    private ?Banishment $banishment = null;
+
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $banned = false;
 
     /**
      * Creates a user instance.
@@ -129,11 +139,16 @@ class User implements EventGenerator
      * Nothing happens, and no event is recorded, when the user already is an admin.
      *
      * @return User The promoted user.
+     * @throws BannedUserCannotBePromoted If the user is banned and is not an admin.
      */
     public function promote(): User
     {
         if ($this->isAdmin()) {
             return $this;
+        }
+
+        if ($this->isBanned()) {
+            throw BannedUserCannotBePromoted::withIdentifier($this->userId->value());
         }
 
         $this->admin = true;
@@ -156,6 +171,30 @@ class User implements EventGenerator
 
         $this->admin = false;
         $this->recordThat(new UserDemoted($this->userId));
+        return $this;
+    }
+
+    /**
+     * Bans the user.
+     *
+     * Nothing happens, and no event is recorded, when the user already is banned: the first
+     * banishment, with its reason and its date, is the one that stays.
+     *
+     * @param string $reason The reason for the ban.
+     *
+     * @return User The banned user.
+     * @throws InvalidBanReason If the reason is blank, too short or too long, see {@see Banishment}.
+     */
+    public function ban(string $reason): User
+    {
+        if ($this->isBanned()) {
+            return $this;
+        }
+
+        $event = new UserBanned($this->userId, $reason);
+        $this->banishment = Banishment::withReason($reason, $event->occurredOn());
+        $this->banned = true;
+        $this->recordThat($event);
         return $this;
     }
 
@@ -207,6 +246,29 @@ class User implements EventGenerator
     public function isAdmin(): bool
     {
         return $this->admin;
+    }
+
+    /**
+     * Returns whether the user is banned.
+     *
+     * @return bool Whether the user is banned.
+     */
+    public function isBanned(): bool
+    {
+        return $this->banned;
+    }
+
+    /**
+     * Returns the banishment of the user.
+     *
+     * The banned flag decides: when the banishment columns are all NULL the ORM does not hydrate a null,
+     * it hydrates a Banishment with its properties uninitialized, and that one must never be returned.
+     *
+     * @return Banishment|null The banishment, or null when the user is not banned.
+     */
+    public function banishment(): ?Banishment
+    {
+        return $this->banned ? $this->banishment : null;
     }
 
     /**

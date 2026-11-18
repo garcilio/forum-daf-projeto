@@ -14,6 +14,7 @@ namespace App\Application\Identity;
 use App\Domain\Identity\User;
 use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\UserId;
+use DateTimeImmutable;
 use JsonSerializable;
 
 /**
@@ -32,7 +33,9 @@ final readonly class UserView implements JsonSerializable
      * @param string $name The user's display name.
      * @param Email $email The user's email address.
      * @param bool $admin Whether the user is an admin.
-     * @param bool $banned Whether the user is banned. Nobody can be banned until banning exists.
+     * @param bool $banned Whether the user is banned.
+     * @param string|null $banReason Why the user was banned. Null when the user is not banned.
+     * @param DateTimeImmutable|null $bannedAt When the user was banned. Null when the user is not banned.
      */
     public function __construct(
         public UserId $id,
@@ -40,6 +43,8 @@ final readonly class UserView implements JsonSerializable
         public Email $email,
         public bool $admin = false,
         public bool $banned = false,
+        public ?string $banReason = null,
+        public ?DateTimeImmutable $bannedAt = null,
     ) {
     }
 
@@ -52,11 +57,17 @@ final readonly class UserView implements JsonSerializable
      */
     public static function fromUser(User $user): self
     {
+        $banned = $user->isBanned();
+        $banishment = $banned ? $user->banishment() : null;
+
         return new self(
             $user->userId(),
             $user->name(),
             $user->email(),
             $user->isAdmin(),
+            $banned,
+            $banishment?->reason(),
+            $banishment?->occurredOn(),
         );
     }
 

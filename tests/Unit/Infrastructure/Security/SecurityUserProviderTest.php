@@ -41,6 +41,8 @@ beforeEach(function () {
     $this->user->shouldReceive('email')->andReturn(Email::fromString('john.doe@example.com'));
     $this->user->shouldReceive('password')->andReturn(HashedPassword::fromHash('$2y$04$hash'));
     $this->user->shouldReceive('isAdmin')->andReturn(false);
+    $this->banned = false;
+    $this->user->shouldReceive('isBanned')->andReturnUsing(fn () => $this->banned);
 });
 
 afterEach(fn () => Mockery::close());
@@ -90,6 +92,22 @@ it('refreshes a user by loading it again', function () {
     $refreshed = $this->provider->refreshUser(new SecurityUser('id', 'John Doe', 'john.doe@example.com', 'old-hash'));
 
     expect($refreshed->getPassword())->toBe('$2y$04$hash');
+});
+
+it('loads a banned user too, so that the sign in can tell why it is refused', function () {
+    $this->banned = true;
+    $this->users->shouldReceive('findByEmail')->once()->andReturn($this->user);
+
+    expect($this->provider->loadUserByIdentifier('john.doe@example.com')->isBanned())->toBeTrue();
+});
+
+it('does not refresh a banned user, so the session of a user that was banned ends', function () {
+    $this->banned = true;
+    $this->users->shouldReceive('findByEmail')->once()->andReturn($this->user);
+
+    expect(fn () => $this->provider->refreshUser(
+        new SecurityUser('id', 'John Doe', 'john.doe@example.com', 'old-hash'),
+    ))->toThrow(UserNotFoundException::class);
 });
 
 it('refuses to refresh a user of another type', function () {

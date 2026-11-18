@@ -1,0 +1,14 @@
+{# Shared confirmation dialog, driven by assets/admin/confirm.js and data-confirm* attributes on forms. #}
+<dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-dialog-title">
+    <form method="dialog" class="dialog__body">
+        <span class="dialog__icon" aria-hidden="true">
+            {{- include('admin/users/_icon_trash.html.twig') -}}
+        </span>
+        <h2 id="confirm-dialog-title" class="dialog__title" data-confirm-title>Are you sure?</h2>
+        <p data-confirm-message></p>
+        <div class="dialog__actions">
+            <button type="submit" value="cancel" class="btn btn--outline">Cancel</button>
+            <button type="submit" value="accept" class="btn btn--danger" data-confirm-accept>Confirm</button>
+        </div>
+    </form>
+</dialog>

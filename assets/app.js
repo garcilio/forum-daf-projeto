@@ -6,5 +6,6 @@
  */
 import './styles/app.css';
 import './ui/menu.js';
+import './admin/confirm.js';
 
 console.log('This log comes from assets/app.js - welcome to AssetMapper! 🎉');

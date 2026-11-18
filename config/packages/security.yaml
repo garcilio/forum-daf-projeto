@@ -27,9 +27,13 @@ security:
             stateless: true
             oauth2: true
             provider: api_user_provider
+            # A token does not outlive the ban of its user.
+            user_checker: App\Infrastructure\Security\BannedUserChecker
         main:
             lazy: true
             provider: app_user_provider
+            # Refuses the users that are banned: at the sign in and with the remember me cookie.
+            user_checker: App\Infrastructure\Security\BannedUserChecker
 
             form_login:
                 login_path: app_login

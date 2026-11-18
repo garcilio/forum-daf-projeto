@@ -16,6 +16,8 @@ use App\Domain\Identity\User\Email;
 use App\Domain\Identity\User\HashedPassword;
 use App\Domain\Identity\User\UserId;
 use App\Domain\Identity\UserRepository;
+use App\Infrastructure\Http\OAuth\ApiUserProvider;
+use App\Infrastructure\Security\SecurityUser;
 use App\Infrastructure\Security\SecurityUserProvider;
 use Mockery;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -30,9 +32,21 @@ const LOGIN_EMAIL = 'john.doe@example.com';
 const LOGIN_PASSWORD = 'a-long-enough-secret';
 
 /**
- * Creates a client whose only registered user is john.doe@example.com.
+ * The hash of the password of john.doe@example.com, the same every time it is asked for.
  */
-function clientWithRegisteredUser(KernelBrowser $client): KernelBrowser
+function loginPasswordHash(): string
+{
+    static $hash;
+
+    return $hash ??= password_hash(LOGIN_PASSWORD, PASSWORD_BCRYPT, ['cost' => 4]);
+}
+
+/**
+ * Creates a client whose only registered user is john.doe@example.com.
+ *
+ * @param bool $banned Whether that user is banned.
+ */
+function clientWithRegisteredUser(KernelBrowser $client, bool $banned = false): KernelBrowser
 {
     // Keep the container (and the test double set in it) across the requests of the test.
     $client->disableReboot();
@@ -41,16 +55,18 @@ function clientWithRegisteredUser(KernelBrowser $client): KernelBrowser
     $user->shouldReceive('userId')->andReturn(UserId::generate());
     $user->shouldReceive('name')->andReturn('John Doe');
     $user->shouldReceive('email')->andReturn(Email::fromString(LOGIN_EMAIL));
-    $user->shouldReceive('password')->andReturn(
-        HashedPassword::fromHash(password_hash(LOGIN_PASSWORD, PASSWORD_BCRYPT, ['cost' => 4])),
-    );
+    $user->shouldReceive('password')->andReturn(HashedPassword::fromHash(loginPasswordHash()));
     $user->shouldReceive('isAdmin')->andReturn(false);
+    $user->shouldReceive('isBanned')->andReturn($banned);
 
     $users = Mockery::mock(UserRepository::class);
     $users->shouldReceive('findByEmail')->andReturnUsing(
         fn (Email $email) => $email->value() === LOGIN_EMAIL ? $user : null,
     );
+    $users->shouldReceive('findById')->andReturn($user);
+    // The firewall of the web tries every provider that supports the user to refresh it.
     $client->getContainer()->set(SecurityUserProvider::class, new SecurityUserProvider($users));
+    $client->getContainer()->set(ApiUserProvider::class, new ApiUserProvider($users));
 
     return $client;
 }
@@ -115,6 +131,48 @@ it('refuses a wrong password', function () {
 
     expect($client->getResponse()->getContent())->toContain('Invalid credentials.')->toContain(LOGIN_EMAIL)
         ->not->toContain('Sign out');
+});
+
+it('does not sign in a banned user, and says why', function () {
+    $client = clientWithRegisteredUser(static::createClient(), banned: true);
+
+    signIn($client, LOGIN_EMAIL, LOGIN_PASSWORD);
+
+    expect(redirectPath($client))->toBe('/login');
+
+    $client->followRedirect();
+
+    expect($client->getResponse()->getContent())->toContain('This account was banned.')
+        ->not->toContain('Sign out');
+});
+
+it('does not tell a banned account from a wrong password to who does not know the password', function () {
+    $client = clientWithRegisteredUser(static::createClient(), banned: true);
+
+    signIn($client, LOGIN_EMAIL, 'the-wrong-password');
+    $client->followRedirect();
+
+    expect($client->getResponse()->getContent())->toContain('Invalid credentials.')
+        ->not->toContain('banned');
+});
+
+it('signs out a user that is banned while signed in', function () {
+    $client = clientWithRegisteredUser(static::createClient(), banned: true);
+    // The session was started before the ban: the user it holds is the same, and is not banned.
+    $client->loginUser(new SecurityUser(UserId::generate()->value(), 'John Doe', LOGIN_EMAIL, loginPasswordHash()));
+
+    $client->request('GET', '/account');
+
+    expect(redirectPath($client))->toBe('/login');
+});
+
+it('keeps signed in a user that is not banned', function () {
+    $client = clientWithRegisteredUser(static::createClient());
+    $client->loginUser(new SecurityUser(UserId::generate()->value(), 'John Doe', LOGIN_EMAIL, loginPasswordHash()));
+
+    $client->request('GET', '/account');
+
+    expect($client->getResponse()->getStatusCode())->toBe(200);
 });
 
 it('does not tell an unknown email from a wrong password', function () {

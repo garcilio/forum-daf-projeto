@@ -68,7 +68,15 @@ final readonly class ApiUserProvider implements UserProviderInterface
             throw new UnsupportedUserException(sprintf('Instances of "%s" are not supported.', $user::class));
         }
 
-        return $this->loadUserByIdentifier($user->userId());
+        $refreshed = $this->loadUserByIdentifier($user->userId());
+
+        // The firewall of the web asks every provider that supports the user to refresh it, not only
+        // the one that loaded it: if this one kept a banned user, the session of the web would too.
+        if ($refreshed->isBanned()) {
+            throw new UserNotFoundException();
+        }
+
+        return $refreshed;
     }
 
     /**
