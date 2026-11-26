@@ -53,6 +53,22 @@ final readonly class QuestionView implements JsonSerializable
     }
 
     /**
+     * @param array{questionid: string, title: string, body: string, createdat: string,
+     *     name: string, email: string, userid: string} $row
+     * @return self
+     */
+    public static function fromRow(array $row): self
+    {
+        return new self(
+            questionId: QuestionId::fromString($row['questionid']),
+            title: $row['title'],
+            body: $row['body'],
+            user: UserView::fromRow($row),
+            createdAt: new \DateTimeImmutable($row['createdat'])->format(DATE_W3C),
+        );
+    }
+
+    /**
      * @inheritDoc
      * @return array<string, mixed>
      */

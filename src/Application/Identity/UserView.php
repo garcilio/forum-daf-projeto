@@ -72,6 +72,24 @@ final readonly class UserView implements JsonSerializable
     }
 
     /**
+     * Builds the view of a user.
+     *
+     * @param array{userId: string, name: string, email: string} $row
+     *
+     * @return UserView The view of the user.
+     */
+    public static function fromRow(array $row): self
+    {
+        return new self(
+            id: UserId::fromString($row['userid']),
+            name: $row['name'],
+            email: Email::fromString($row['email']),
+            admin: false,
+            banned: false,
+        );
+    }
+
+    /**
      * @inheritDoc
      *
      * @return array{id: string, name: string, email: string}
