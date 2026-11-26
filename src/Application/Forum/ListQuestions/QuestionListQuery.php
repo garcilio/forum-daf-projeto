@@ -16,12 +16,19 @@ use App\Application\Shared\PageRequest;
 /**
  * QuestionListQuery
  *
+ * Asks for a page of the questions, the newest first.
+ *
  * @package App\Application\Forum\ListQuestions
  */
 final readonly class QuestionListQuery
 {
+    /**
+     * @param PageRequest $pageRequest The page of the list to show.
+     * @param QuestionFilter $filter What narrows down the list.
+     */
     public function __construct(
-        public PageRequest $pageRequest
+        public PageRequest $pageRequest = new PageRequest(),
+        public QuestionFilter $filter = new QuestionFilter(),
     ) {
     }
 }
