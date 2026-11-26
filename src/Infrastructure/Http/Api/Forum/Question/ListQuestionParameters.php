@@ -11,6 +11,9 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http\Api\Forum\Question;
 
+use App\Infrastructure\Http\Api\PageParameters;
+use Symfony\Component\Validator\Constraints as Assert;
+
 /**
  * ListQuestionParameters
  *
@@ -19,4 +22,9 @@ namespace App\Infrastructure\Http\Api\Forum\Question;
 final class ListQuestionParameters
 {
 
+    public function __construct(
+        #[Assert\Valid]
+        public PageParameters $page = new PageParameters()
+    ) {
+    }
 }

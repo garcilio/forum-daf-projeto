@@ -11,12 +11,17 @@ declare(strict_types=1);
 
 namespace App\Application\Forum\ListQuestions;
 
+use App\Application\Shared\PageRequest;
+
 /**
  * QuestionListQuery
  *
  * @package App\Application\Forum\ListQuestions
  */
-final class QuestionListQuery
+final readonly class QuestionListQuery
 {
-
+    public function __construct(
+        public PageRequest $pageRequest
+    ) {
+    }
 }

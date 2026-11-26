@@ -8,6 +8,11 @@
 
 namespace App\Tests\Unit\Application\Forum\ListQuestions;
 
-test('$END$', function () {
+use App\Application\Forum\ListQuestions\QuestionListQuery;
+use App\Application\Shared\PageRequest;
 
+it('has a page request', function () {
+    $pageRequest = new PageRequest(1);
+    $query = new QuestionListQuery($pageRequest);
+    expect($query->pageRequest)->toBe($pageRequest);
 });
