@@ -9,6 +9,7 @@
                 <strong>You</strong>
                 {% if app.user %}
                     <a href="{{ path('app_account') }}">My account</a>
+                    <a href="{{ path('app_activity') }}">My activity</a>
                     <a href="{{ path('app_logout') }}">Sign out</a>
                 {% else %}
                     <a href="{{ path('app_login') }}">Sign in</a>
@@ -21,7 +22,11 @@
                     <a href="{{ path('admin_user_index') }}">Users</a>
                 </div>
             {% endif %}
-            {# Browse (Recent questions, Tags) will be added here as features ship. #}
+            <div class="site-footer__col">
+                <strong>Browse</strong>
+                <a href="{{ path('app_questions') }}">All questions</a>
+                {# Tags will be added here as the feature ships. #}
+            </div>
         </nav>
     </div>
     <div class="container site-footer__bottom">

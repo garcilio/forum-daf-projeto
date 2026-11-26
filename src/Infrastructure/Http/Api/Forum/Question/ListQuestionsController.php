@@ -13,9 +13,7 @@ namespace App\Infrastructure\Http\Api\Forum\Question;
 
 use App\Application\Forum\ListQuestions\QuestionList;
 use App\Application\Forum\ListQuestions\QuestionListQuery;
-use App\Application\Shared\PageRequest;
 use App\Infrastructure\Http\Api\PageEncoder;
-use App\Infrastructure\Http\Api\PageParameters;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,13 +41,17 @@ final class ListQuestionsController extends AbstractController
         ListQuestionParameters $pageParams = new ListQuestionParameters()
     ): Response {
 
-        $page = $questionList(new QuestionListQuery($pageParams->page->toRequest()));
+        $page = $questionList(new QuestionListQuery(
+            $pageParams->page->toRequest(),
+            $pageParams->filter->toFilter(),
+        ));
 
         return new Response(
             $pages->encode(
                 new QuestionViewCollection($page),
                 $page,
                 $request->getBaseUrl() . $request->getPathInfo(),
+                $pageParams->toQuery(),
             ),
             Response::HTTP_OK,
             ['Content-Type' => 'application/vnd.api+json', 'Cache-Control' => 'no-store'],

@@ -14,7 +14,7 @@ namespace App\Infrastructure\Persistence\Doctrine;
 use App\Domain\Forum\Question;
 use App\Domain\Forum\Question\QuestionId;
 use App\Domain\Forum\QuestionRepository;
-use Doctrine\ORM\EntityManager;
+use App\Domain\Shared\Exception\EntityNotFound;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
@@ -43,6 +43,10 @@ final readonly class DoctrineQuestionRepository implements QuestionRepository
     public function withQuestionId(QuestionId $questionId): Question
     {
         $question = $this->entityManager->find(Question::class, $questionId);
-        return $question;
+        if ($question instanceof Question) {
+            return $question;
+        }
+
+        throw new EntityNotFound('question', $questionId->value());
     }
 }

@@ -18,6 +18,8 @@ use App\Application\Shared\Page;
 use App\Application\Shared\Pagination;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\Query\QueryBuilder;
+use Doctrine\DBAL\Types\Types;
 
 /**
  * DbalQuestionReader
@@ -26,6 +28,9 @@ use Doctrine\DBAL\Exception;
  */
 final class DbalQuestionReader implements QuestionReader
 {
+
+    /** Escapes the `%` and `_` of the searched text, which are data and not a pattern. */
+    private const string ESCAPE = '!';
 
     public function __construct(private Connection $connection)
     {
@@ -39,10 +44,8 @@ final class DbalQuestionReader implements QuestionReader
     {
         $pagination = $this->buildPagination($query);
 
-        $dbalQuery = $this->connection->createQueryBuilder();
-        $dbalQuery->select('q.id as questionId, q.title, q.body, q.created_at as createdAt,u.id as userId, u."name", u.email')
-            ->from('questions', 'q')
-            ->leftJoin('q', 'users', 'u', 'q.user_id = u.id')
+        $dbalQuery = $this->matching($query)
+            ->select('q.id as questionId, q.title, q.body, q.created_at as createdAt,u.id as userId, u."name", u.email')
             ->setMaxResults($pagination->size)
             ->setFirstResult($query->pageRequest->offset())
             ->addOrderBy('q.created_at', 'DESC');
@@ -58,12 +61,45 @@ final class DbalQuestionReader implements QuestionReader
      */
     private function buildPagination(QuestionListQuery $query): Pagination
     {
-        $dbalQuery = $this->connection->createQueryBuilder();
-        $dbalQuery->select('count(*) as total')
-            ->from('questions', 'q');
-        $total = $dbalQuery->executeQuery()->fetchFirstColumn();
+        $total = $this->matching($query)
+            ->select('count(*) as total')
+            ->executeQuery()
+            ->fetchOne();
 
-        $pagination = new Pagination($query->pageRequest->number, $query->pageRequest->size, (int) $total[0]);
-        return $pagination;
+        return new Pagination($query->pageRequest->number, $query->pageRequest->size, (int) $total);
+    }
+
+    /**
+     * Returns a query of the questions the filter of the list query lets through, with their
+     * authors, but nothing selected yet: the count and the page share it.
+     */
+    private function matching(QuestionListQuery $query): QueryBuilder
+    {
+        $builder = $this->connection->createQueryBuilder()
+            ->from('questions', 'q')
+            ->leftJoin('q', 'users', 'u', 'q.user_id = u.id');
+        $filter = $query->filter;
+
+        if ($filter->text !== null) {
+            $text = strtr(mb_strtolower($filter->text), [
+                self::ESCAPE => self::ESCAPE . self::ESCAPE,
+                '%' => self::ESCAPE . '%',
+                '_' => self::ESCAPE . '_',
+            ]);
+            $builder
+                ->andWhere(sprintf(
+                    "(LOWER(q.title) LIKE :text ESCAPE '%1\$s' OR LOWER(q.body) LIKE :text ESCAPE '%1\$s')",
+                    self::ESCAPE,
+                ))
+                ->setParameter('text', '%' . $text . '%', Types::STRING);
+        }
+
+        if ($filter->owner !== null) {
+            $builder
+                ->andWhere('q.user_id = :owner')
+                ->setParameter('owner', $filter->owner->value(), Types::GUID);
+        }
+
+        return $builder;
     }
 }

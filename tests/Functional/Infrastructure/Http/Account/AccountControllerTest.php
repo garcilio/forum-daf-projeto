@@ -79,7 +79,7 @@ it('offers the account in the menu of the user', function () {
 
     $items = $crawler->filter('.user-menu__panel a')->each(fn ($link) => trim($link->text()));
     expect($crawler->filter('.user-menu__panel a[href="/account"]')->count())->toBe(1)
-        ->and($items)->toBe(['My account', 'Sign out']);
+        ->and($items)->toBe(['My account', 'My activity', 'Sign out']);
 });
 
 it('offers the administration in the menu of an admin', function () {
@@ -89,7 +89,7 @@ it('offers the administration in the menu of an admin', function () {
     $crawler = $browser->request('GET', '/');
 
     $items = $crawler->filter('.user-menu__panel a')->each(fn ($link) => trim($link->text()));
-    expect($items)->toBe(['My account', 'Admin', 'Sign out']);
+    expect($items)->toBe(['My account', 'My activity', 'Admin', 'Sign out']);
 });
 
 it('sends who is not signed in to the login', function (string $method, string $path) {
