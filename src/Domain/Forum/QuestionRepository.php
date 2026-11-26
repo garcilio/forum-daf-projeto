@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Domain\Forum;
 
 use App\Domain\Forum\Question\QuestionId;
+use App\Domain\Shared\Exception\EntityNotFound;
 
 /**
  * QuestionRepository
@@ -29,5 +30,13 @@ interface QuestionRepository
      */
     public function add(Question $question): Question;
 
+    /**
+     * Returns the question with the given identifier.
+     *
+     * @param QuestionId $questionId The identifier of the question.
+     * @return Question The question.
+     *
+     * @throws EntityNotFound When there is no question with that identifier.
+     */
     public function withQuestionId(QuestionId $questionId): Question;
 }
