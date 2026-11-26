@@ -1,0 +1,56 @@
+{#
+    My activity: the signed in user and the questions they asked. From the "My questions &
+    answers" artboard of the design.
+
+    Contract (provided by the controller):
+      questions  Page of QuestionView of the signed in user, the newest first
+
+    Left out of the design until they exist: "Member since" (users have no creation date), the
+    Answers and Accepted totals, the "My answers" tab, and the Edit and Delete actions.
+#}
+{% extends 'base.html.twig' %}
+{% import 'forum/_macros.html.twig' as forum %}
+
+{% block title %}My activity — DAF Forum{% endblock %}
+
+{% block body %}
+    {% set display_name = app.user.name ?: app.user.userIdentifier %}
+
+    <section class="page-head">
+        <div class="container activity-head">
+            <div class="activity-head__profile">
+                <span class="avatar avatar--xl" aria-hidden="true">{{ forum.initials(display_name) }}</span>
+                <div class="activity-head__name">
+                    <h1 class="page-head__title">{{ display_name }}</h1>
+                    <p class="text-muted">Your questions on DAF Forum.</p>
+                </div>
+                <dl class="stats">
+                    <div class="stat"><dt>Questions</dt><dd>{{ questions.pagination.total }}</dd></div>
+                </dl>
+            </div>
+
+            <nav class="tabs" aria-label="Activity">
+                <a href="{{ path('app_activity') }}" class="tabs__item" aria-current="page">My questions</a>
+            </nav>
+        </div>
+    </section>
+
+    <div class="container admin">
+        <div class="card q-list">
+            {% for question in questions %}
+                {{ include('forum/_question_row.html.twig', {question: question, variant: 'activity'}) }}
+            {% else %}
+                <div class="q-list__empty">
+                    <p>You have not asked any question yet.</p>
+                    <a href="{{ path('app_question_new') }}" class="btn btn--primary">Ask a question</a>
+                </div>
+            {% endfor %}
+        </div>
+
+        {{ include('forum/_pagination.html.twig', {
+            pagination: questions.pagination,
+            route: 'app_activity',
+            params: {},
+        }) }}
+    </div>
+{% endblock %}

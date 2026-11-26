@@ -1,0 +1,34 @@
+{#
+    One question in a list (home, questions, my activity).
+
+    Contract:
+      question  QuestionView: questionId, title, body, user (UserView: name), createdAt
+      variant   'home'      title, then "author · date"
+                'list'      title, excerpt, then the author's avatar, name and "asked date"
+                'activity'  title, then "asked date"
+
+    Left out of the design until they exist: votes, answers, views and tags.
+#}
+{% import 'forum/_macros.html.twig' as forum %}
+{% set asked_on = question.createdAt ? question.createdAt|date('M j, Y') : null %}
+<article class="q-row q-row--{{ variant }}">
+    <a href="{{ path('app_question_show', {id: question.questionId.value}) }}" class="q-row__title">{{ question.title }}</a>
+
+    {% if variant == 'list' %}
+        <p class="q-row__excerpt">
+            {{- question.body|length > 180 ? question.body|slice(0, 180)|trim ~ '…' : question.body -}}
+        </p>
+    {% endif %}
+
+    <div class="q-row__meta">
+        {% if variant == 'home' %}
+            <span><strong>{{ question.user.name }}</strong>{% if asked_on %} · <time datetime="{{ question.createdAt }}">{{ asked_on }}</time>{% endif %}</span>
+        {% elseif variant == 'list' %}
+            <span class="avatar avatar--initials" aria-hidden="true">{{ forum.initials(question.user.name) }}</span>
+            <strong>{{ question.user.name }}</strong>
+            {% if asked_on %}<span>asked <time datetime="{{ question.createdAt }}">{{ asked_on }}</time></span>{% endif %}
+        {% else %}
+            {% if asked_on %}<span>asked <time datetime="{{ question.createdAt }}">{{ asked_on }}</time></span>{% endif %}
+        {% endif %}
+    </div>
+</article>

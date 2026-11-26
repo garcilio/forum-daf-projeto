@@ -1,0 +1,71 @@
+{#
+    Questions: every question, the newest first, searched by text. From the "Questions list"
+    artboard of the design.
+
+    Contract (provided by the controller):
+      questions    Page of QuestionView
+      query        search text or null
+      myQuestions  how many questions the signed in user asked, or null for a visitor
+
+    Left out of the design until they exist: the "Tagged" tab and filter, the "Browse by tag"
+    box, and the answers in "Your activity".
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ query ? 'Search: ' ~ query : 'Questions' }} — DAF Forum{% endblock %}
+
+{% block body %}
+    <section class="page-head">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ path('app_home') }}">Home</a><span aria-hidden="true">/</span>
+                <span>Questions</span>
+            </nav>
+
+            <div class="page-head__row">
+                <div>
+                    <h1 class="page-head__title">{{ query ? 'Search results' : 'All questions' }}</h1>
+                    <p class="text-muted">
+                        {%- if query -%}
+                            {{ questions.pagination.total }} {{ questions.pagination.total == 1 ? 'question matches' : 'questions match' }} “{{ query }}”.
+                            <a href="{{ path('app_questions') }}">Clear search</a>
+                        {%- else -%}
+                            The newest questions of the community, first.
+                        {%- endif -%}
+                    </p>
+                </div>
+                <a href="{{ path('app_question_new') }}" class="btn btn--primary">Ask question</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin admin--split">
+        <div class="admin__main questions-main">
+            <div class="card q-list">
+                {% for question in questions %}
+                    {{ include('forum/_question_row.html.twig', {question: question, variant: 'list'}) }}
+                {% else %}
+                    <p class="q-list__empty">
+                        {{ query ? 'No question matches “' ~ query ~ '”.' : 'No one has asked a question yet.' }}
+                    </p>
+                {% endfor %}
+            </div>
+
+            {{ include('forum/_pagination.html.twig', {
+                pagination: questions.pagination,
+                route: 'app_questions',
+                params: query ? {q: query} : {},
+            }) }}
+        </div>
+
+        {% if myQuestions is not null %}
+            <aside class="admin__aside">
+                <section class="activity-box">
+                    <h2 class="activity-box__title">Your activity</h2>
+                    <p>You asked {{ myQuestions }} {{ myQuestions == 1 ? 'question' : 'questions' }}.</p>
+                    <a href="{{ path('app_activity') }}" class="btn btn--accent">View my activity</a>
+                </section>
+            </aside>
+        {% endif %}
+    </div>
+{% endblock %}

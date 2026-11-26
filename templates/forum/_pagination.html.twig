@@ -1,0 +1,43 @@
+{#
+    "Showing 1–10 of 214 questions" and the numbered pages of a list.
+
+    Contract:
+      pagination  Pagination: number, size, total, pages(), previous(), next()
+      route       the route of the list
+      params      the other query parameters of the list, kept in the links
+#}
+{% set p = pagination %}
+{% if p.total > 0 %}
+    <nav class="pagination" aria-label="Pagination">
+        <span>Showing {{ (p.number - 1) * p.size + 1 }}–{{ min(p.number * p.size, p.total) }} of {{ p.total }} {{ p.total == 1 ? 'question' : 'questions' }}</span>
+
+        {% if p.pages > 1 %}
+            <div class="pagination__pages">
+                {% if p.previous %}
+                    <a href="{{ path(route, params|merge({page: p.previous})) }}" class="pagination__item" rel="prev" aria-label="Previous page">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+                    </a>
+                {% endif %}
+
+                {# The first and the last pages, and the ones next to the current one. #}
+                {% set gap = false %}
+                {% for n in 1..p.pages %}
+                    {% if n == 1 or n == p.pages or (n - p.number)|abs <= 1 %}
+                        {% set gap = false %}
+                        <a href="{{ path(route, params|merge({page: n})) }}" class="pagination__item"
+                           {% if n == p.number %}aria-current="page"{% endif %}>{{ n }}</a>
+                    {% elseif not gap %}
+                        {% set gap = true %}
+                        <span class="pagination__gap" aria-hidden="true">…</span>
+                    {% endif %}
+                {% endfor %}
+
+                {% if p.next %}
+                    <a href="{{ path(route, params|merge({page: p.next})) }}" class="pagination__item" rel="next" aria-label="Next page">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </nav>
+{% endif %}

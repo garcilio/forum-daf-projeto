@@ -1,0 +1,11 @@
+{#
+    Helpers of the forum templates.
+#}
+
+{# The initials of a name, as on the avatars of the design: "Filipe Silva" → "FS". #}
+{% macro initials(name) -%}
+    {%- set parts = name|trim|split(' ')|filter(part => part is not empty) -%}
+    {%- if parts is empty -%}?{%- else -%}
+        {{- (parts|first|first ~ (parts|length > 1 ? parts|last|first : ''))|upper -}}
+    {%- endif -%}
+{%- endmacro %}

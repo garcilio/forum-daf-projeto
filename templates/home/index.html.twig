@@ -1,3 +1,13 @@
+{#
+    Home. From the "Home" artboard of the design.
+
+    Contract (provided by the controller):
+      questions  Page of QuestionView: the latest questions
+
+    Left out of the design until they exist: the popular tags and the totals of the hero,
+    "Browse by tag", the "Unanswered" tab, and the "Top contributors" and "Needs an answer"
+    boxes.
+#}
 {% extends 'base.html.twig' %}
 
 {% block title %}DAF Forum — Ask the community{% endblock %}
@@ -15,14 +25,29 @@
             <h1 class="hero__title">Stuck on a problem? <span class="text-accent">Ask the community.</span></h1>
             <p class="hero__lead">Ask questions, share answers, vote on the best solutions and mark the one that solved your problem.</p>
 
-            <div class="hero__actions">
-                {% if app.user %}
-                    <span class="hero__welcome">Welcome back, {{ app.user.name }}.</span>
-                {% else %}
-                    <a href="{{ path('app_register') }}" class="btn btn--accent btn--lg">Create your account</a>
-                    <a href="{{ path('app_login') }}" class="btn btn--outline-light btn--lg">Sign in</a>
-                {% endif %}
-            </div>
+            <form method="get" action="{{ path('app_questions') }}" class="hero-search" role="search">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+                <label for="home-search" class="visually-hidden">Search questions</label>
+                <input id="home-search" type="search" name="q" maxlength="100" placeholder="Search questions, e.g. “doctrine migration”">
+                <button type="submit" class="btn btn--primary">Search</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="container section recent">
+        <div class="recent__head">
+            <h2 class="recent__title">Recent questions</h2>
+        </div>
+
+        <div class="card q-list">
+            {% for question in questions %}
+                {{ include('forum/_question_row.html.twig', {question: question, variant: 'home'}) }}
+            {% else %}
+                <p class="q-list__empty">No one has asked a question yet.</p>
+            {% endfor %}
+            {% if questions.pagination.total > 0 %}
+                <div class="q-list__more"><a href="{{ path('app_questions') }}">View all questions →</a></div>
+            {% endif %}
         </div>
     </section>
 
@@ -33,40 +58,38 @@
                 <span class="step__icon" aria-hidden="true">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 9a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 4M12 17h.01"></path><circle cx="12" cy="12" r="9"></circle></svg>
                 </span>
-                <h3 class="step__title">Ask</h3>
+                <h3 class="step__title">1. Ask</h3>
                 <p>Describe your problem and add tags so the right people find it.</p>
             </li>
             <li class="card step">
                 <span class="step__icon" aria-hidden="true">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path><path d="M6 21l6-6 6 6" opacity="0.5"></path></svg>
                 </span>
-                <h3 class="step__title">Answer &amp; vote</h3>
+                <h3 class="step__title">2. Answer &amp; vote</h3>
                 <p>Share what you know and vote answers up or down so the best rise to the top.</p>
             </li>
             <li class="card step">
                 <span class="step__icon step__icon--success" aria-hidden="true">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>
                 </span>
-                <h3 class="step__title">Accept</h3>
+                <h3 class="step__title">3. Accept</h3>
                 <p>The author marks the answer that solved the problem, so others find it fast.</p>
             </li>
         </ol>
     </section>
 
-    {% if not app.user %}
-        <section class="container section section--last">
-            <div class="cta">
-                <div>
-                    <h2 class="cta__title">Join DAF Forum</h2>
-                    <p>Create a free account to start asking and answering questions.</p>
-                </div>
-                <div class="cta__actions">
-                    <a href="{{ path('app_register') }}" class="btn btn--dark btn--lg">Create account</a>
-                    <a href="{{ path('app_login') }}" class="btn btn--outline-dark btn--lg">Sign in</a>
-                </div>
+    <section class="container section section--last">
+        <div class="cta">
+            <div>
+                <h2 class="cta__title">Can't find what you're looking for?</h2>
+                <p>Ask your question and get help from the DAF Forum community.</p>
             </div>
-        </section>
-    {% else %}
-        <div class="section--last"></div>
-    {% endif %}
+            <div class="cta__actions">
+                <a href="{{ path('app_question_new') }}" class="btn btn--dark btn--lg">Ask a question</a>
+                {% if not app.user %}
+                    <a href="{{ path('app_login') }}" class="btn btn--outline-dark btn--lg">Sign in</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
 {% endblock %}
