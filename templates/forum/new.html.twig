@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ask a question — DAF Forum{% endblock %}
+
+{% block body %}
+    <section class="container section section--narrow">
+        <div class="card">
+            <header class="card__header">
+                <h1 class="card__title">Ask a question</h1>
+                <p class="text-muted">Be specific and include all the details someone would need to answer.</p>
+            </header>
+
+            {{ form_start(threadForm, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
+                {{ form_errors(threadForm) }}
+
+                {{ form_row(threadForm.title, {
+                    label: 'Title',
+                    attr: {placeholder: 'e.g. How do I validate a form in Symfony?'}
+                }) }}
+
+                {{ form_row(threadForm.content, {
+                    label: 'Details',
+                    help: 'Describe what you tried, what you expected and what happened instead.',
+                    attr: {placeholder: 'Write your question here…'}
+                }) }}
+
+                <div class="form__actions">
+                    <button type="submit" class="btn btn--primary btn--lg">Post question</button>
+                    <a href="{{ path('app_threads') }}" class="btn btn--outline">Cancel</a>
+                </div>
+            {{ form_end(threadForm) }}
+        </div>
+    </section>
+{% endblock %}

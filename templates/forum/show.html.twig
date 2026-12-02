@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ thread.title }} — DAF Forum{% endblock %}
+
+{% block body %}
+    <section class="container section section--narrow">
+        <article class="card thread-detail">
+            <header class="thread-detail__header">
+                <h1 class="thread-detail__title">{{ thread.title }}</h1>
+                <div class="thread-detail__meta">
+                    <span class="avatar avatar--sm" aria-hidden="true">{{ thread.authorName|first|upper }}</span>
+                    <span class="thread-detail__author">{{ thread.authorName }}</span>
+                    <span class="text-muted">asked on {{ thread.createdAt|date('M j, Y \a\t H:i') }}</span>
+                </div>
+            </header>
+
+            <div class="thread-detail__content">
+                {{ thread.content|nl2br }}
+            </div>
+
+            <footer class="thread-detail__footer">
+                <a href="{{ path('app_threads') }}" class="btn btn--outline">← Back to questions</a>
+            </footer>
+        </article>
+    </section>
+{% endblock %}

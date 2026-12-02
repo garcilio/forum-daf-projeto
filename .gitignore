@@ -43,3 +43,11 @@
 ###> league/oauth2-server-bundle ###
 /config/jwt/*.pem
 ###< league/oauth2-server-bundle ###
+# Temporary browser test files
+/cookies.txt
+/new.html
+/register.html
+/resp.html
+
+# Nested duplicate project
+/forum-daf/

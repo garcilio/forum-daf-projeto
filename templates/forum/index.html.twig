@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Questions — DAF Forum{% endblock %}
+
+{% block body %}
+    <section class="container section">
+        <div class="page-head">
+            <div>
+                <h1 class="page-head__title">Questions</h1>
+                <p class="text-muted">Ask the community and find answers from other developers.</p>
+            </div>
+            {% if app.user %}
+                <a href="{{ path('app_thread_new') }}" class="btn btn--primary">Ask a question</a>
+            {% else %}
+                <a href="{{ path('app_login') }}" class="btn btn--primary">Sign in to ask</a>
+            {% endif %}
+        </div>
+
+        {% if threads is empty %}
+            <div class="card empty-state">
+                <h2 class="empty-state__title">No questions yet</h2>
+                <p class="text-muted">Be the first to ask the community something.</p>
+            </div>
+        {% else %}
+            <ul class="thread-list">
+                {% for thread in threads %}
+                    <li>
+                        <a href="{{ path('app_thread_show', {id: thread.id}) }}" class="card thread-item">
+                            <div class="thread-item__main">
+                                <h2 class="thread-item__title">{{ thread.title }}</h2>
+                                <p class="thread-item__excerpt">{{ thread.content|striptags|slice(0, 180) }}{{ thread.content|striptags|length > 180 ? '…' : '' }}</p>
+                            </div>
+                            <div class="thread-item__meta">
+                                <span class="avatar avatar--sm" aria-hidden="true">{{ thread.authorName|first|upper }}</span>
+                                <span class="thread-item__author">{{ thread.authorName }}</span>
+                                <span class="thread-item__date text-muted">{{ thread.createdAt|date('M j, Y') }}</span>
+                            </div>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+{% endblock %}
