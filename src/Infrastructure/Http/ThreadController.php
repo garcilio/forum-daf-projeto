@@ -13,7 +13,7 @@ namespace App\Infrastructure\Http;
 
 use App\Application\Forum\CreateThread\CreateThreadCommand;
 use App\Application\Forum\CreateThread\CreateThreadHandler;
-use App\Application\Forum\GetThread\GetThreadHandler;
+use App\Application\Forum\GetThread\GetThread;
 use App\Application\Forum\GetThread\GetThreadQuery;
 use App\Application\Forum\ListThreads\ListThreadsHandler;
 use App\Domain\Identity\User\UserId;
@@ -93,14 +93,14 @@ final class ThreadController extends AbstractController
      * Shows a single thread.
      *
      * @param string $id The thread identifier.
-     * @param GetThreadHandler $getThread The use case that shows the thread.
+     * @param GetThread $getThread The use case that shows the thread.
      *
      * @return Response The rendered thread.
      *
      * @throws NotFoundHttpException When there is no thread with that identifier.
      */
     #[Route('/threads/{id}', name: 'app_thread_show', methods: ['GET'])]
-    public function show(string $id, GetThreadHandler $getThread): Response
+    public function show(string $id, GetThread $getThread): Response
     {
         $thread = $getThread(new GetThreadQuery($id));
 
