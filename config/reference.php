@@ -1521,6 +1521,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     version?: scalar|Param|null, // The version set on JSON API document. See https://jsonapi.org/format/#document-jsonapi-object // Default: "1.1"
  *     server_url?: scalar|Param|null, // The server name used in all links exposed in the JSON API document. // Default: "http://localhost"
  * }
+ * @psalm-type MakerConfig = array{
+ *     root_namespace?: scalar|Param|null, // Default: "App"
+ *     generate_final_classes?: bool|Param, // Default: true
+ *     generate_final_entities?: bool|Param, // Default: false
+ * }
  * @psalm-type ConfigType = array{
  *     imports?: ImportsConfig,
  *     parameters?: ParametersConfig,
@@ -1548,6 +1553,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         monolog?: MonologConfig,
  *         league_oauth2_server?: LeagueOauth2ServerConfig,
  *         slick_json_api?: SlickJsonApiConfig,
+ *         maker?: MakerConfig,
  *     },
  *     "when@prod"?: array{
  *         imports?: ImportsConfig,
