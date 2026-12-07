@@ -1370,3 +1370,280 @@ code {
     .danger-zone__title,
     .danger-zone__row { padding-inline: 22px; }
 }
+
+/* ==========================================================================
+   Questions (from the DAF Forum design canvas)
+   ========================================================================== */
+
+/* ---------- Header search ---------- */
+.site-nav { flex: 0 1 auto; }
+
+.header-search {
+    flex: 1 1 260px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-navy-500);
+    border-radius: var(--radius-md);
+    background: var(--color-navy-700);
+    color: var(--color-on-dark);
+}
+.header-search:focus-within { border-color: var(--color-accent); }
+.header-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+}
+.header-search input::placeholder { color: var(--color-on-dark); }
+
+/* ---------- Hero search ---------- */
+.hero-search {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 8px 8px 8px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-muted);
+}
+.hero-search:focus-within { box-shadow: 0 0 0 3px var(--color-accent); }
+.hero-search input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--color-heading);
+    font: inherit;
+    font-size: 16px;
+}
+.hero-search .btn { min-height: 48px; padding: 0 22px; }
+
+/* ---------- Recent questions (home) ---------- */
+.recent { padding-top: 40px; }
+.recent__head { margin-bottom: 16px; }
+.recent__title { font-size: 24px; font-weight: 600; }
+
+/* ---------- Question rows ---------- */
+.q-list { overflow: hidden; }
+
+.q-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 24px;
+    border-bottom: 1px solid #eef1f5;
+}
+.q-list > .q-row:last-of-type { border-bottom: 0; }
+.q-list > .q-row:has(+ .q-list__more) { border-bottom: 1px solid #eef1f5; }
+.q-row--list { gap: 8px; padding-block: 22px; }
+
+.q-row__title {
+    font-family: var(--font-heading);
+    font-size: 16.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.q-row--list .q-row__title { font-size: 17px; }
+
+.q-row__excerpt { font-size: 14.5px; color: var(--color-text); overflow-wrap: anywhere; }
+
+.q-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--color-muted);
+}
+.q-row--home .q-row__meta,
+.q-row--list .q-row__meta { justify-content: flex-end; }
+.q-row__meta strong { color: var(--color-primary); font-weight: 500; }
+
+.avatar--initials {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    background: var(--color-border);
+    font-size: 11px;
+}
+
+.q-list__more { padding: 16px 24px; text-align: center; font-weight: 500; }
+
+.q-list__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--color-muted);
+}
+
+/* ---------- Pagination ---------- */
+.questions-main { gap: 16px; }
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--color-muted);
+}
+.pagination__pages { display: flex; flex-wrap: wrap; gap: 6px; }
+.pagination__item {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 6px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+.pagination__item:hover { text-decoration: none; background: var(--color-surface-muted); }
+.pagination__item[aria-current='page'] {
+    border-color: var(--color-navy);
+    background: var(--color-navy);
+    color: #fff;
+    font-weight: 500;
+}
+.pagination__gap { width: 28px; display: grid; place-items: center; }
+
+/* ---------- Dark side box ("Your activity", "Can't find an answer?") ---------- */
+.activity-box {
+    padding: 22px;
+    border-radius: var(--radius-lg);
+    background: var(--color-navy);
+    color: var(--color-on-dark);
+    font-size: 14px;
+}
+.activity-box__title { margin-bottom: 8px; color: #fff; font-size: 17px; font-weight: 600; }
+.activity-box p { margin-bottom: 16px; }
+
+/* ---------- Side list ("Recent questions") ---------- */
+.side-box { gap: 14px; padding: 22px; }
+.side-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.side-list a { font-size: 14.5px; font-weight: 500; line-height: 1.4; }
+.side-list__meta { font-size: 12.5px; color: var(--color-muted); }
+
+/* ---------- Question page ---------- */
+.question__title { margin-block: 10px; line-height: 1.3; overflow-wrap: anywhere; }
+.question__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    font-size: 14px;
+    color: var(--color-muted);
+}
+.question__facts strong { color: var(--color-heading); font-weight: 500; }
+
+.question {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 28px;
+}
+.question__body {
+    color: var(--color-text);
+    font-size: 16px;
+    line-height: 1.7;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.question__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #eef1f5;
+}
+
+.author-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+    line-height: 1.35;
+}
+.author-card__when { font-size: 12.5px; color: var(--color-muted); }
+.author-card__name { color: var(--color-primary); font-size: 14px; font-weight: 500; }
+.avatar--author { width: 38px; height: 38px; border: 0; font-size: 14px; }
+
+/* ---------- My activity ---------- */
+.page-head > .activity-head { padding-bottom: 0; }
+.activity-head__profile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 22px;
+}
+.activity-head__name { flex: 1 1 260px; }
+.activity-head__name .page-head__title { font-size: 28px; }
+.avatar--xl { width: 88px; height: 88px; border: 0; font-size: 30px; }
+
+.tabs { display: flex; gap: 6px; margin-top: 26px; }
+.tabs__item {
+    display: inline-flex;
+    align-items: center;
+    height: 46px;
+    padding: 0 16px;
+    border-bottom: 3px solid transparent;
+    color: var(--color-muted);
+    font-weight: 500;
+}
+.tabs__item:hover { text-decoration: none; color: var(--color-heading); }
+.tabs__item[aria-current='page'] {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-heading);
+    font-weight: 700;
+}
+
+@media (max-width: 640px) {
+    .q-row { padding: 18px; }
+    .question { padding: 22px; }
+    .hero-search { padding-left: 14px; }
+    .hero-search .btn { padding: 0 14px; }
+}
+
+/* ---------- Ask a question ---------- */
+.ask__title { margin-top: 10px; }
+
+.ask-form { gap: 26px; }
+/* The design puts the hint between the label and the field. */
+.ask-form .field label {
+    order: -2;
+    font-family: var(--font-heading);
+    font-size: 17px;
+    font-weight: 600;
+}
+.ask-form .field__help { order: -1; margin: 0; }
+.ask-form .panel__footer { padding-top: 20px; }
+
+.ask-tips ol {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14.5px;
+}

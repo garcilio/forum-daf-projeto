@@ -38,7 +38,9 @@ class Question implements EventGenerator
         #[ORM\Column(name: 'id', type: 'question_id')]
         private readonly QuestionId $questionId,
 
-        #[ORM\ManyToOne(targetEntity: User::class)]
+        // Eager: a lazy proxy of the user would set its readonly userId twice, with two
+        // different UserId instances, and Doctrine refuses to change a readonly property.
+        #[ORM\ManyToOne(targetEntity: User::class, fetch: 'EAGER')]
         #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id')]
         private readonly User $user,
 

@@ -3,32 +3,44 @@
 {% block title %}Ask a question — DAF Forum{% endblock %}
 
 {% block body %}
-    <section class="container section section--narrow">
-        <div class="card">
-            <header class="card__header">
-                <h1 class="card__title">Ask a question</h1>
-                <p class="text-muted">Be specific and include all the details someone would need to answer.</p>
-            </header>
+    <section class="page-head">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ path('app_home') }}">Home</a><span aria-hidden="true">/</span>
+                <a href="{{ path('app_questions') }}">Questions</a><span aria-hidden="true">/</span>
+                <span>Ask</span>
+            </nav>
 
-            {{ form_start(threadForm, {attr: {class: 'form', novalidate: 'novalidate'}}) }}
-                {{ form_errors(threadForm) }}
-
-                {{ form_row(threadForm.title, {
-                    label: 'Title',
-                    attr: {placeholder: 'e.g. How do I validate a form in Symfony?'}
-                }) }}
-
-                {{ form_row(threadForm.content, {
-                    label: 'Details',
-                    help: 'Describe what you tried, what you expected and what happened instead.',
-                    attr: {placeholder: 'Write your question here…'}
-                }) }}
-
-                <div class="form__actions">
-                    <button type="submit" class="btn btn--primary btn--lg">Post question</button>
-                    <a href="{{ path('app_threads') }}" class="btn btn--outline">Cancel</a>
-                </div>
-            {{ form_end(threadForm) }}
+            <h1 class="page-head__title ask__title">Ask a question</h1>
         </div>
     </section>
+
+    <div class="container admin admin--split">
+        {{ form_start(form, {attr: {class: 'card panel form ask-form admin__main', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+
+        {{ form_row(form.title, {label: 'Title'}) }}
+        {{ form_row(form.body, {label: 'Body'}) }}
+
+        {# TODO: the tags field of the design, once questions have tags. #}
+
+        {{ form_rest(form) }}
+
+        <div class="panel__footer">
+            <a href="{{ path('app_questions') }}" class="btn btn--outline">Cancel</a>
+            <button type="submit" class="btn btn--primary">Post your question</button>
+        </div>
+        {{ form_end(form) }}
+
+        <aside class="admin__aside">
+            <section class="card panel ask-tips">
+                <h2 class="panel__title panel__title--sm">Writing a good question</h2>
+                <ol>
+                    <li>Summarise the problem in the title.</li>
+                    <li>Describe what you expected and what actually happened.</li>
+                    <li>Include the smallest code that reproduces it.</li>
+                </ol>
+            </section>
+        </aside>
+    </div>
 {% endblock %}

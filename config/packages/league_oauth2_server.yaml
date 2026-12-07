@@ -22,6 +22,10 @@ league_oauth2_server:
 
 when@test:
     league_oauth2_server:
+        authorization_server:
+            # The key of the tests is a Defuse key (see .env.test): the encryption with a plain
+            # string was most of the time of the functional tests.
+            encryption_key_type: defuse
         persistence:
             in_memory: null
 
