@@ -38,6 +38,8 @@ final readonly class QuestionView implements JsonSerializable
         public UserView   $user,
         #[ResourceAttribute]
         public ?string    $createdAt,
+        #[ResourceAttribute]
+        public int       $voteCount = 0,
     ) {
     }
 
@@ -49,6 +51,7 @@ final readonly class QuestionView implements JsonSerializable
             body: $question->body(),
             user: UserView::fromUser($question->user()),
             createdAt: $question->createdAt()->format(DATE_W3C),
+            voteCount: $question->voteCount(),
         );
     }
 
@@ -64,6 +67,7 @@ final readonly class QuestionView implements JsonSerializable
             'body' => $this->body,
             'user' => $this->user,
             'createdAt' => $this->createdAt,
+            'voteCount' => $this->voteCount,
         ];
     }
 }

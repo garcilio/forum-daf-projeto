@@ -50,6 +50,7 @@ it('shows the question data', function () {
     $question->shouldReceive('body')->once()->andReturn('Do you have an answer?');
     $question->shouldReceive('user')->once()->andReturn($user);
     $question->shouldReceive('createdAt')->once()->andReturn($createdAt);
+    $question->shouldReceive('voteCount')->once()->andReturn(2);
 
     $view = QuestionView::fromQuestion($question);
 
@@ -60,7 +61,8 @@ it('shows the question data', function () {
         ->and($view->user->id)->toBe($userId)
         ->and($view->user->name)->toBe('John Doe')
         ->and($view->user->email)->toBe($email)
-        ->and($view->createdAt)->toBe('2026-11-12T13:19:33+00:00');
+        ->and($view->createdAt)->toBe('2026-11-12T13:19:33+00:00')
+        ->and($view->voteCount)->toBe(2);
 });
 
 it('formats the creation date as W3C', function () {
@@ -77,6 +79,7 @@ it('formats the creation date as W3C', function () {
     $question->shouldReceive('body')->andReturn('Body');
     $question->shouldReceive('user')->andReturn($user);
     $question->shouldReceive('createdAt')->once()->andReturn(new DateTimeImmutable('2026-01-02 03:04:05', new \DateTimeZone('Europe/Lisbon')));
+    $question->shouldReceive('voteCount')->once()->andReturn(0);
 
     expect(QuestionView::fromQuestion($question)->createdAt)->toBe('2026-01-02T03:04:05+00:00');
 });
@@ -92,6 +95,7 @@ it('can be converted to JSON', function () {
             Email::fromString('john.doe@example.com'),
         ),
         '2026-11-12T13:19:33+00:00',
+        0,
     );
 
     expect($view)->toBeInstanceOf(JsonSerializable::class)
@@ -100,7 +104,8 @@ it('can be converted to JSON', function () {
             . '"title":"I have a question.",'
             . '"body":"Do you have an answer?",'
             . '"user":{"id":"0192f0c0-0000-7000-8000-000000000002","name":"John Doe","email":"john.doe@example.com"},'
-            . '"createdAt":"2026-11-12T13:19:33+00:00"}',
+            . '"createdAt":"2026-11-12T13:19:33+00:00",'
+            . '"voteCount":0}',
         );
 });
 

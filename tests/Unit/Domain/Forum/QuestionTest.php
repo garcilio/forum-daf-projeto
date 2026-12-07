@@ -11,6 +11,7 @@ namespace App\Tests\Unit\Domain\Forum;
 use App\Domain\Forum\Event\Question\QuestionPosted;
 use App\Domain\Forum\Question;
 use App\Domain\Forum\Question\QuestionId;
+use App\Domain\Forum\Question\VoteIntention;
 use App\Domain\Identity\User;
 use App\Domain\Shared\Event\EventGenerator;
 
@@ -49,6 +50,20 @@ it('has a post date/time', function () {
 
     expect($question->createdAt())->toBeInstanceOf(\DateTimeImmutable::class)
         ->and($question->createdAt() >= $now)->toBeTrue();
+});
+
+it('updates the vote count for upvotes and downvotes', function () {
+    $user = \Mockery::mock(User::class);
+    $user->shouldReceive('userId')->andReturn(User\UserId::generate());
+    $question = Question::createFromPost($user, 'Title', 'Body');
+
+    expect($question->voteCount())->toBe(0);
+
+    $question->addVote(VoteIntention::Up);
+    $question->addVote(VoteIntention::Up);
+    $question->addVote(VoteIntention::Down);
+
+    expect($question->voteCount())->toBe(1);
 });
 
 it('generates events', function () {

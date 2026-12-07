@@ -11,14 +11,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Forum;
 
+use App\Domain\Forum\Event\Question\QuestionChanged;
 use App\Domain\Forum\Event\Question\QuestionPosted;
 use App\Domain\Forum\Question\QuestionId;
+use App\Domain\Forum\Question\VoteIntention;
 use App\Domain\Identity\User;
 use App\Domain\Shared\Event\EventGenerator;
 use App\Domain\Shared\Event\EventGeneratorMethods;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
-use App\Domain\Forum\Event\Question\QuestionChanged;
 
 /**
  * Question
@@ -48,7 +49,10 @@ class Question implements EventGenerator
         private string $body,
 
         #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
-        private readonly DateTimeImmutable $createdAt
+        private readonly DateTimeImmutable $createdAt,
+
+        #[ORM\Column(name: 'vote_count', type: 'integer', options: ['default' => 0])]
+        private int $voteCount = 0,
     ) {
     }
 
@@ -118,6 +122,16 @@ class Question implements EventGenerator
     public function createdAt(): DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function voteCount(): int
+    {
+        return $this->voteCount;
+    }
+
+    public function addVote(VoteIntention $intention): void
+    {
+        $this->voteCount += $intention->change();
     }
 
     public function change(string $title, string $body): void
