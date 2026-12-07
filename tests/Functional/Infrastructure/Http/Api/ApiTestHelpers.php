@@ -41,7 +41,7 @@ const API_VERIFIER = 'a-code-verifier-with-more-than-forty-three-characters-in-i
 
 /**
  * A browser where john.doe@example.com is the only registered user and the public
- * "forum-spa" application may ask for the profile, email and forum:read scopes.
+ * "forum-spa" application may ask for the profile, email, forum:read and forum:write scopes.
  *
  * @param bool $admin Whether the user is an admin.
  * @param object{banned: bool}|null $account Whether the user is banned, read every time it is asked, so a
@@ -84,7 +84,7 @@ function apiBrowser(KernelBrowser $browser, bool $admin = false, ?object $accoun
     $application = new Client('Forum SPA', 'forum-spa', null);
     $application->setRedirectUris(new RedirectUri(API_REDIRECT))
         ->setGrants(new Grant('authorization_code'), new Grant('refresh_token'))
-        ->setScopes(new Scope('profile'), new Scope('email'), new Scope('forum:read'));
+        ->setScopes(new Scope('profile'), new Scope('email'), new Scope('forum:read'), new Scope('forum:write'));
     $container->get(ClientManagerInterface::class)->save($application);
 
     return [$browser, $userId->value()];

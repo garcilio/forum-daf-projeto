@@ -17,11 +17,13 @@ use App\Domain\Forum\ThreadRepository;
 use App\Domain\Shared\Exception\InvalidAggregateIdentifier;
 
 /**
- * GetThreadHandler
+ * GetThread
+ *
+ * Answers a {@see GetThreadQuery}. A query is not a command: it has no handler.
  *
  * @package App\Application\Forum\GetThread
  */
-final readonly class GetThreadHandler
+final readonly class GetThread
 {
     public function __construct(private ThreadRepository $threads)
     {

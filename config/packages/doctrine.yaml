@@ -11,6 +11,7 @@ doctrine:
         types:
             user_id: App\Infrastructure\Persistence\Doctrine\Type\UserIdType
             question_id: App\Infrastructure\Persistence\Doctrine\Type\QuestionIdType
+            thread_id: App\Infrastructure\Persistence\Doctrine\Type\ThreadIdType
             email: App\Infrastructure\Persistence\Doctrine\Type\EmailType
             hashed_password: App\Infrastructure\Persistence\Doctrine\Type\HashedPasswordType
     orm:

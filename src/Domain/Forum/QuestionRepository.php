@@ -30,4 +30,6 @@ interface QuestionRepository
     public function add(Question $question): Question;
 
     public function withQuestionId(QuestionId $questionId): Question;
+
+    public function remove(Question $question): void;
 }
