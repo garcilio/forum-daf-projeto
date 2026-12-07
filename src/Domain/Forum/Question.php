@@ -18,6 +18,7 @@ use App\Domain\Shared\Event\EventGenerator;
 use App\Domain\Shared\Event\EventGeneratorMethods;
 use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
+use App\Domain\Forum\Event\Question\QuestionChanged;
 
 /**
  * Question
@@ -119,4 +120,16 @@ class Question implements EventGenerator
         return $this->createdAt;
     }
 
+    public function change(string $title, string $body): void
+    {
+        $this->title = $title;
+        $this->body = $body;
+
+        $this->recordThat(new QuestionChanged(
+            $this->questionId,
+            $this->user->userId(),
+            $title,
+            $body
+        ));
+    }
 }
