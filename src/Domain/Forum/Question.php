@@ -1,12 +1,5 @@
 <?php
 
-/**
- * This file is part of forum-daf
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
- */
-
 declare(strict_types=1);
 
 namespace App\Domain\Forum;
@@ -19,18 +12,19 @@ use App\Domain\Identity\User;
 use App\Domain\Shared\Event\EventGenerator;
 use App\Domain\Shared\Event\EventGeneratorMethods;
 use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * Question
- *
- * @package App\Domain\Forum
- */
 #[ORM\Entity]
 #[ORM\Table(name: 'questions')]
 class Question implements EventGenerator
 {
     use EventGeneratorMethods;
+
+    #[ORM\ManyToMany(targetEntity: Tag::class)]
+    #[ORM\JoinTable(name: 'question_tags')]
+    private Collection $tags;
 
     private function __construct(
         #[ORM\Id]
@@ -38,8 +32,6 @@ class Question implements EventGenerator
         #[ORM\Column(name: 'id', type: 'question_id')]
         private readonly QuestionId $questionId,
 
-        // Eager: a lazy proxy of the user would set its readonly userId twice, with two
-        // different UserId instances, and Doctrine refuses to change a readonly property.
         #[ORM\ManyToOne(targetEntity: User::class, fetch: 'EAGER')]
         #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id')]
         private readonly User $user,
@@ -56,6 +48,7 @@ class Question implements EventGenerator
         #[ORM\Column(name: 'vote_count', type: 'integer', options: ['default' => 0])]
         private int $voteCount = 0,
     ) {
+        $this->tags = new ArrayCollection();
     }
 
     public static function createFromPost(User $user, string $title, string $body): Question
@@ -76,51 +69,26 @@ class Question implements EventGenerator
         return $question;
     }
 
-    /**
-     * Question questionId
-     *
-     * @return QuestionId
-     */
     public function questionId(): QuestionId
     {
         return $this->questionId;
     }
 
-    /**
-     * Question user
-     *
-     * @return User
-     */
     public function user(): User
     {
         return $this->user;
     }
 
-    /**
-     * Question title
-     *
-     * @return string
-     */
     public function title(): string
     {
         return $this->title;
     }
 
-    /**
-     * Question body
-     *
-     * @return string
-     */
     public function body(): string
     {
         return $this->body;
     }
 
-    /**
-     * Question createdAt
-     *
-     * @return DateTimeImmutable
-     */
     public function createdAt(): DateTimeImmutable
     {
         return $this->createdAt;
@@ -134,6 +102,13 @@ class Question implements EventGenerator
     public function addVote(VoteIntention $intention): void
     {
         $this->voteCount += $intention->change();
+    }
+
+    public function addTag(Tag $tag): void
+    {
+        if (!$this->tags->contains($tag)) {
+            $this->tags->add($tag);
+        }
     }
 
     public function change(string $title, string $body): void
