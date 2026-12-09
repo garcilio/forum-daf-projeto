@@ -17,6 +17,10 @@
 
             <h1 class="page-head__title question__title">{{ question.title }}</h1>
 
+            {% if is_mine %}
+                <a href="{{ path('app_question_edit', {id: question.questionId.value}) }}" class="btn btn--outline">Edit question</a>
+            {% endif %}
+
             {% if question.createdAt %}
                 <div class="question__facts">
                     <span>Asked <strong><time datetime="{{ question.createdAt }}">{{ question.createdAt|date('M j, Y') }}</time></strong></span>
@@ -35,7 +39,7 @@
                         <span class="avatar avatar--author" aria-hidden="true">{{ forum.initials(question.user.name) }}</span>
                         <div>
                             {% if question.createdAt %}
-                                <div class="author-card__when">asked {{ question.createdAt|date('M j, Y \a\t H:i') }}</div>
+                                <div class="author-card__when">asked {{ question.createdAt|date('M j, Y \\a\\t H:i') }}</div>
                             {% endif %}
                             <strong class="author-card__name">{{ question.user.name }}</strong>{% if is_mine %} <span class="text-muted">(you)</span>{% endif %}
                         </div>
