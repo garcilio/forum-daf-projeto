@@ -23,7 +23,7 @@ it('throws when there is no question with the identifier', function () {
     $questions = static::getContainer()->get(QuestionRepository::class);
 
     $questions->withQuestionId(QuestionId::generate());
-})->throws(EntityNotFound::class, 'question is not found.');
+})->throws(EntityNotFound::class, 'Question is not found.');
 
 it('reads a stored question with its author', function () {
     static::bootKernel();
